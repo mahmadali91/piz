@@ -15,7 +15,7 @@ $title = $title ?? 'Смена';
     <link rel="manifest" href="<?= v2_url('manifest.webmanifest') ?>">
     <link rel="icon" href="/assets/icons/favicon-32.png">
     <link rel="stylesheet" href="/assets/css/app.css">
-    <link rel="stylesheet" href="<?= v2_asset('v2.css') ?>">
+    <link rel="stylesheet" href="<?= v2_asset('v2.css') ?>?v=<?= h(V2_VERSION) ?>">
 </head>
 <body class="v2-body">
 <div class="v2-shell">

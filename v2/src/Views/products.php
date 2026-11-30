@@ -24,7 +24,7 @@
             <?php if ($products === []): ?><tr><td colspan="7" class="muted">Товары не найдены.</td></tr><?php endif; ?>
             <?php foreach ($products as $p): $pid = (int) $p['id']; $qty = (int) ($stock[$pid] ?? 0); ?>
                 <tr>
-                    <td><div class="v2-product-cell"><?php if (!empty($p['photo'])): ?><img src="<?= h(photo_url((string) $p['photo'])) ?>" alt="" loading="lazy"><?php else: ?><span class="v2-product-photo"><?= h(mb_substr((string) $p['name'], 0, 1)) ?></span><?php endif; ?><div><strong><?= h($p['name']) ?></strong><small class="v2-sub"><?= h($p['unit']) ?></small></div></div></td>
+                    <td><div class="v2-product-cell"><?php if (!empty($p['photo'])): ?><img src="<?= h(photo_url((string) $p['photo'])) ?>" alt="" width="38" height="38" loading="lazy"><?php else: ?><span class="v2-product-photo"><?= h(mb_substr((string) $p['name'], 0, 1)) ?></span><?php endif; ?><div><strong><?= h($p['name']) ?></strong><small class="v2-sub"><?= h($p['unit']) ?></small></div></div></td>
                     <td class="muted"><?= h($p['sku'] ?: '—') ?></td>
                     <td><?= h($p['category']) ?></td>
                     <td class="num muted"><?= h(money_v2((int) $p['purchase_price_kop'])) ?></td>
