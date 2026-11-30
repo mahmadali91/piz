@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 define('V3_ROOT', dirname(__DIR__));
 define('V3_BASE', '/v3');
-define('V3_VERSION', '3.2.0');
+define('V3_VERSION', '3.2.1');
 define('V3_DB_PREFIX', getenv('V3_DB_PREFIX') ?: 'v3_');
 
 spl_autoload_register(static function (string $class): void {
