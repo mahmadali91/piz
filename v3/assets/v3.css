@@ -264,10 +264,6 @@
     .v3-dialog__actions .btn { width: 100%; min-height: 50px; justify-content: center; }
 
     /* история и аналитика */
-    .v3-shifts-table th:nth-child(2), .v3-shifts-table td:nth-child(2),
-    .v3-shifts-table th:nth-child(4), .v3-shifts-table td:nth-child(4) { display: none; }
-    .v3-shifts-table td:last-child { white-space: normal; }
-    .v3-shifts-table td:last-child .btn { margin: 2px 0; }
     .v3-analysis-table td:first-child, .v3-analysis-table th:first-child { position: sticky; left: 0; background: #fff; z-index: 1; box-shadow: 2px 0 0 var(--v3-line); }
     .v3-analysis-summary { gap: 10px 16px; padding: 12px; }
     .v3-filter-card .btn, .v3-filter-card .field { flex: 1 1 100%; }
@@ -285,5 +281,26 @@
     .v3-table td { padding: 8px 6px; }
     .v3-qty { width: 70px; }
     .v3-name { min-width: 0; }
-    .v3-table-wrap { overflow-x: visible; }
+    .v3-shift-form .v3-table-wrap { overflow-x: visible; }
+}
+
+.v3-actions { flex-wrap: wrap; }
+@media (max-width: 800px) {
+    html, body { overflow-x: hidden; }
+    .v3-actions .btn { flex: 1 1 140px; }
+    /* таблицы-карточки: строка = карточка */
+    .v3-cards { min-width: 0 !important; width: 100%; }
+    .v3-cards, .v3-cards tbody { display: block; }
+    .v3-cards thead, .v3-cards tfoot { display: none; }
+    .v3-cards tr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; padding: 13px 14px; border-bottom: 1px solid var(--v3-line); background: #fff; }
+    .v3-cards td { display: block; padding: 0 !important; border: 0 !important; text-align: left !important; min-width: 0; font-size: 14px; background: transparent !important; }
+    .v3-cards td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 2px; font-size: 9.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+    .v3-cards td[data-label=""]::before { display: none; }
+    .v3-cards td:first-child { grid-column: 1 / -1; font-size: 16px; }
+    .v3-cards td:first-child::before { display: none; }
+    .v3-cards td:empty { display: none; }
+    .v3-cards td.v3-actions-cell { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+    .v3-cards td.v3-actions-cell .btn { flex: 1 1 110px; justify-content: center; }
+    .v3-cards tr.v3-dim td { color: #9aa5b5; }
+    .v3-table-wrap:has(.v3-cards) { overflow: visible; }
 }

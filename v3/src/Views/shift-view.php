@@ -23,20 +23,20 @@ $isAdmin = ($user['role'] ?? '') === 'admin';
         <span>Прибыль: <strong class="v3-green"><?= h(money_v3((int) $shift['total_profit_kop'])) ?></strong></span>
     </div>
     <div class="v3-table-wrap">
-        <table class="table v3-table">
+        <table class="table v3-table v3-cards">
             <thead><tr><th>Товар</th><th class="num">Было</th><th class="num">Приход</th><th class="num">Расход</th><th>Причина расхода</th><th class="num">Остаток</th><th class="num">Продано</th><th class="num">Выручка</th><th class="num">Прибыль</th></tr></thead>
             <tbody>
             <?php foreach ($items as $it): $moved = (int) $it['income_qty'] || (int) $it['expense_qty'] || (int) $it['sold_qty']; ?>
                 <tr class="<?= $moved ? '' : 'v3-dim' ?>">
-                    <td><strong><?= h($it['name']) ?></strong><small class="v3-sub"><?= h($it['category']) ?></small></td>
-                    <td class="num"><?= (int) $it['opening_qty'] ?></td>
-                    <td class="num"><?= (int) $it['income_qty'] ?: '' ?></td>
-                    <td class="num"><?= (int) $it['expense_qty'] ?: '' ?></td>
-                    <td><?= h($it['expense_comment']) ?></td>
-                    <td class="num"><?= (int) $it['closing_qty'] ?></td>
-                    <td class="num"><strong><?= (int) $it['sold_qty'] ?></strong></td>
-                    <td class="num"><?= (int) $it['sold_qty'] ? h(money_v3((int) $it['revenue_kop'])) : '' ?></td>
-                    <td class="num"><?= $moved ? h(money_v3((int) $it['profit_kop'])) : '' ?></td>
+                    <td data-label="Товар"><strong><?= h($it['name']) ?></strong><small class="v3-sub"><?= h($it['category']) ?></small></td>
+                    <td data-label="Было" class="num"><?= (int) $it['opening_qty'] ?></td>
+                    <td data-label="Приход" class="num"><?= (int) $it['income_qty'] ?: '' ?></td>
+                    <td data-label="Расход" class="num"><?= (int) $it['expense_qty'] ?: '' ?></td>
+                    <td data-label="Причина"><?= h($it['expense_comment']) ?></td>
+                    <td data-label="Остаток" class="num"><?= (int) $it['closing_qty'] ?></td>
+                    <td data-label="Продано" class="num"><strong><?= (int) $it['sold_qty'] ?></strong></td>
+                    <td data-label="Выручка" class="num"><?= (int) $it['sold_qty'] ? h(money_v3((int) $it['revenue_kop'])) : '' ?></td>
+                    <td data-label="Прибыль" class="num"><?= $moved ? h(money_v3((int) $it['profit_kop'])) : '' ?></td>
                 </tr>
             <?php endforeach; ?>
             </tbody>

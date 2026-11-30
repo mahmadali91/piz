@@ -59,16 +59,16 @@ $isAdmin = ($user['role'] ?? '') === 'admin';
         <section class="card">
             <div class="v3-card-head"><h3>Последние смены</h3><a href="<?= v3_url('shifts') ?>">Вся история</a></div>
             <div class="v3-table-wrap">
-                <table class="table">
+                <table class="table v3-cards">
                     <thead><tr><th>Смена</th><th>Закрыта</th><th class="num">Продано</th><th class="num">Выручка</th><th class="num">Прибыль</th></tr></thead>
                     <tbody>
                     <?php foreach ($recent as $s): ?>
                         <tr onclick="location='<?= v3_url('shift/' . (int) $s['id']) ?>'" class="is-link">
-                            <td><a href="<?= v3_url('shift/' . (int) $s['id']) ?>"><strong>№<?= (int) $s['number'] ?></strong></a></td>
-                            <td><?= h(date('d.m.Y H:i', strtotime((string) $s['closed_at']))) ?></td>
-                            <td class="num"><?= (int) $s['total_sold'] ?> шт</td>
-                            <td class="num"><?= h(money_v3((int) $s['total_revenue_kop'])) ?></td>
-                            <td class="num"><strong class="v3-green"><?= h(money_v3((int) $s['total_profit_kop'])) ?></strong></td>
+                            <td data-label="Смена"><a href="<?= v3_url('shift/' . (int) $s['id']) ?>"><strong>№<?= (int) $s['number'] ?></strong></a></td>
+                            <td data-label="Закрыта"><?= h(date('d.m.Y H:i', strtotime((string) $s['closed_at']))) ?></td>
+                            <td data-label="Продано" class="num"><?= (int) $s['total_sold'] ?> шт</td>
+                            <td data-label="Выручка" class="num"><?= h(money_v3((int) $s['total_revenue_kop'])) ?></td>
+                            <td data-label="Прибыль" class="num"><strong class="v3-green"><?= h(money_v3((int) $s['total_profit_kop'])) ?></strong></td>
                         </tr>
                     <?php endforeach; ?>
                     </tbody>

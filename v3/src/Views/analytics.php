@@ -29,20 +29,20 @@
         <span>Чистая прибыль: <strong class="v3-green"><?= h(money_v3((int) $totals['profit'])) ?></strong></span>
     </div>
     <div class="table-wrap v3-table-wrap">
-        <table class="table v3-analysis-table">
+        <table class="table v3-analysis-table v3-cards">
             <thead><tr><th>Название товара</th><th class="num">Начальный остаток</th><th class="num">Всего пришло</th><th class="num">Всего списано</th><th class="num">Продано шт.</th><th class="num">Выручка</th><th class="num">Себестоимость</th><th class="num">Чистая прибыль</th></tr></thead>
             <tbody>
             <?php if ($products === []): ?><tr><td colspan="8" class="muted">За выбранный период закрытых смен нет.</td></tr><?php endif; ?>
             <?php foreach ($products as $p): ?>
                 <tr>
-                    <td><strong><?= h($p['name']) ?></strong><small class="v3-sub"><?= h($p['sku'] ?: '—') ?> · <?= h($p['unit']) ?></small></td>
-                    <td class="num"><?= (int) $p['opening'] ?></td>
-                    <td class="num"><?= (int) $p['income'] ?></td>
-                    <td class="num"><?= (int) $p['expense'] ?></td>
-                    <td class="num"><strong><?= (int) $p['sold'] ?></strong></td>
-                    <td class="num"><?= h(money_v3((int) $p['revenue'])) ?></td>
-                    <td class="num"><?= h(money_v3((int) $p['cost'])) ?></td>
-                    <td class="num"><strong class="v3-green"><?= h(money_v3((int) $p['profit'])) ?></strong></td>
+                    <td data-label="Товар"><strong><?= h($p['name']) ?></strong><small class="v3-sub"><?= h($p['sku'] ?: '—') ?> · <?= h($p['unit']) ?></small></td>
+                    <td data-label="Начальный остаток" class="num"><?= (int) $p['opening'] ?></td>
+                    <td data-label="Всего пришло" class="num"><?= (int) $p['income'] ?></td>
+                    <td data-label="Всего списано" class="num"><?= (int) $p['expense'] ?></td>
+                    <td data-label="Продано шт." class="num"><strong><?= (int) $p['sold'] ?></strong></td>
+                    <td data-label="Выручка" class="num"><?= h(money_v3((int) $p['revenue'])) ?></td>
+                    <td data-label="Себестоимость" class="num"><?= h(money_v3((int) $p['cost'])) ?></td>
+                    <td data-label="Чистая прибыль" class="num"><strong class="v3-green"><?= h(money_v3((int) $p['profit'])) ?></strong></td>
                 </tr>
             <?php endforeach; ?>
             </tbody>
