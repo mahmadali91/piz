@@ -106,11 +106,25 @@
     }
 
     // ── вкладки ──
+    var ORDER = ['income', 'expense', 'stock'];
+    var LABEL = {income: 'Приход', expense: 'Расход', stock: 'Остатки'};
+    var current = 'income';
     function goTab(key) {
+        current = key;
         $$('[data-tab]').forEach(function (t) { t.classList.toggle('is-active', t.dataset.tab === key); });
         $$('[data-panel]').forEach(function (p) { p.hidden = p.dataset.panel !== key; });
-        window.scrollTo({top: form.offsetTop - 70, behavior: 'smooth'});
+        var i = ORDER.indexOf(key);
+        var back = $('[data-nav="back"]'), next = $('[data-nav="next"]'), close = $('[data-open-confirm]'), rep = $('[data-reprice]');
+        back.hidden = i === 0;
+        next.hidden = i === ORDER.length - 1;
+        close.hidden = i !== ORDER.length - 1;
+        if (rep) rep.hidden = i !== ORDER.length - 1;
+        if (i > 0) back.textContent = '← ' + LABEL[ORDER[i - 1]];
+        if (i < ORDER.length - 1) next.textContent = 'Далее: ' + LABEL[ORDER[i + 1]] + ' →';
+        window.scrollTo({top: Math.max(0, form.offsetTop - 70), behavior: 'smooth'});
     }
+    $('[data-nav="back"]').addEventListener('click', function () { goTab(ORDER[ORDER.indexOf(current) - 1]); });
+    $('[data-nav="next"]').addEventListener('click', function () { goTab(ORDER[ORDER.indexOf(current) + 1]); });
     $$('[data-tab]').forEach(function (t) { t.addEventListener('click', function () { goTab(t.dataset.tab); }); });
     $$('[data-go]').forEach(function (b) { b.addEventListener('click', function () { goTab(b.dataset.go); }); });
 
@@ -258,6 +272,8 @@
     $('[data-confirm-cancel]').addEventListener('click', function () { dialog.close(); });
     form.addEventListener('submit', function () { state.submitting = true; });
 
+    goTab('income');
+    window.scrollTo(0, 0);
     render();
     syncLock();
 })();

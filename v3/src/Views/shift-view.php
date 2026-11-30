@@ -9,8 +9,9 @@ $isAdmin = ($user['role'] ?? '') === 'admin';
     <div><span class="v3-kicker">Закрытая смена</span><h2>Смена №<?= (int) $shift['number'] ?></h2>
         <p>Открыл: <?= h($opener ?: '—') ?> · <?= h(date('d.m.Y H:i', strtotime((string) $shift['opened_at']))) ?> · закрыл: <?= h($closer ?: '—') ?> · <?= h(date('d.m.Y H:i', strtotime((string) $shift['closed_at']))) ?></p></div>
     <div class="v3-actions">
+        <a class="btn btn--primary" href="<?= v3_url('shift/' . (int) $shift['id'] . '/pdf') ?>"><?= icon_v3('download') ?> Скачать PDF</a>
         <a class="btn btn--ghost" href="<?= v3_url('shifts') ?>">К истории</a>
-        <?php if ($isAdmin): ?><a class="btn btn--primary" href="<?= v3_url('shift/' . (int) $shift['id'] . '/edit') ?>"><?= icon_v3('edit') ?> Исправить смену</a><?php endif; ?>
+        <?php if ($isAdmin): ?><a class="btn btn--ghost" href="<?= v3_url('shift/' . (int) $shift['id'] . '/edit') ?>"><?= icon_v3('edit') ?> Исправить смену</a><?php endif; ?>
     </div>
 </div>
 <section class="card v3-form-card">

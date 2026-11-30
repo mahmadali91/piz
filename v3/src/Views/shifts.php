@@ -15,7 +15,7 @@ $isAdmin = ($user['role'] ?? '') === 'admin';
 <?php endif; ?>
 <section class="card">
     <div class="v3-table-wrap">
-        <table class="table">
+        <table class="table v3-shifts-table">
             <thead><tr><th>Смена</th><th>Открыта</th><th>Статус</th><th class="num">Продано</th><th class="num">Выручка</th><th class="num">Прибыль</th><th></th></tr></thead>
             <tbody>
             <?php if ($shifts === []): ?><tr><td colspan="7" class="muted">Смен пока нет.</td></tr><?php endif; ?>
@@ -30,6 +30,7 @@ $isAdmin = ($user['role'] ?? '') === 'admin';
                     <td class="num">
                         <?php if ($s['status'] === 'closed'): ?>
                             <a class="btn btn--ghost btn--sm" href="<?= v3_url('shift/' . (int) $s['id']) ?>"><?= icon_v3('eye') ?> Открыть</a>
+                            <a class="btn btn--ghost btn--sm" href="<?= v3_url('shift/' . (int) $s['id'] . '/pdf') ?>"><?= icon_v3('download') ?> PDF</a>
                             <?php if ($isAdmin): ?><a class="btn btn--ghost btn--sm" href="<?= v3_url('shift/' . (int) $s['id'] . '/edit') ?>"><?= icon_v3('edit') ?> Исправить</a><?php endif; ?>
                         <?php else: ?>
                             <a class="btn btn--primary btn--sm" href="<?= v3_url('shift/' . (int) $s['id'] . '/close') ?>">Закрыть</a>

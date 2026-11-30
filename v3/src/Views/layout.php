@@ -3,6 +3,20 @@
 /** @var array|null $user */
 $user = $user ?? null;
 $title = $title ?? 'Смена';
+$focus = !empty($focus);
+$navItems = [];
+if ($user) {
+    $isAdmin = ($user['role'] ?? '') === 'admin';
+    $navItems[] = ['', 'clock', 'Смена', '/v3/'];
+    $navItems[] = ['products', 'box', 'Товары', '/v3/products'];
+    $navItems[] = ['shifts', 'receipt', 'История', '/v3/shifts'];
+    if ($isAdmin) {
+        $navItems[] = ['analytics', 'chart', 'Аналитика', '/v3/analytics'];
+        if (!\PIZ\V3\ShiftService::initialized()) {
+            $navItems[] = ['starting', 'box', 'Старт', '/v3/starting'];
+        }
+    }
+}
 ?>
 <!doctype html>
 <html lang="ru">
@@ -17,7 +31,7 @@ $title = $title ?? 'Смена';
     <link rel="stylesheet" href="<?= v3_asset('base.css') ?>?v=<?= h(V3_VERSION) ?>">
     <link rel="stylesheet" href="<?= v3_asset('v3.css') ?>?v=<?= h(V3_VERSION) ?>">
 </head>
-<body class="v3-body">
+<body class="v3-body<?= $focus ? ' v3-focus' : '' ?>">
 <div class="v3-shell">
     <header class="v3-header">
         <a class="v3-brand" href="<?= v3_url('') ?>">
@@ -26,15 +40,9 @@ $title = $title ?? 'Смена';
         </a>
         <?php if ($user): ?>
             <nav class="v3-nav">
-                <a class="<?= active_class_v3($_SERVER['REQUEST_URI'] ?? '', '/v3/') ?>" href="<?= v3_url('') ?>"><?= icon_v3('clock') ?> Смена</a>
-                <a class="<?= active_class_v3($_SERVER['REQUEST_URI'] ?? '', '/v3/products') ?>" href="<?= v3_url('products') ?>"><?= icon_v3('box') ?> Товары</a>
-                <a class="<?= active_class_v3($_SERVER['REQUEST_URI'] ?? '', '/v3/shifts') ?>" href="<?= v3_url('shifts') ?>"><?= icon_v3('receipt') ?> История</a>
-                <?php if (($user['role'] ?? '') === 'admin'): ?>
-                    <a class="<?= active_class_v3($_SERVER['REQUEST_URI'] ?? '', '/v3/analytics') ?>" href="<?= v3_url('analytics') ?>"><?= icon_v3('chart') ?> Аналитика</a>
-                    <?php if (!\PIZ\V3\ShiftService::initialized()): ?>
-                        <a class="<?= active_class_v3($_SERVER['REQUEST_URI'] ?? '', '/v3/starting') ?>" href="<?= v3_url('starting') ?>"><?= icon_v3('box') ?> Старт</a>
-                    <?php endif; ?>
-                <?php endif; ?>
+                <?php foreach ($navItems as [$href, $icon, $label, $prefix]): ?>
+                    <a class="<?= active_class_v3($_SERVER['REQUEST_URI'] ?? '', $prefix) ?>" href="<?= v3_url($href) ?>"><?= icon_v3($icon) ?> <?= h($label) ?></a>
+                <?php endforeach; ?>
             </nav>
             <div class="v3-user">
                 <span class="v3-avatar"><?= h(mb_strtoupper(mb_substr((string) $user['name'], 0, 1))) ?></span>
@@ -50,6 +58,13 @@ $title = $title ?? 'Смена';
         <?= $content ?>
     </main>
 </div>
+<?php if ($user && !$focus): ?>
+    <nav class="v3-tabbar" aria-label="Разделы">
+        <?php foreach ($navItems as [$href, $icon, $label, $prefix]): ?>
+            <a class="<?= active_class_v3($_SERVER['REQUEST_URI'] ?? '', $prefix) ?>" href="<?= v3_url($href) ?>"><?= icon_v3($icon) ?><span><?= h($label) ?></span></a>
+        <?php endforeach; ?>
+    </nav>
+<?php endif; ?>
 <?php require __DIR__ . '/icons.php'; ?>
 <script>
 if ('serviceWorker' in navigator && location.protocol === 'https:') {

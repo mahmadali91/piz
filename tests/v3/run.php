@@ -168,6 +168,20 @@ try {
     $s4 = ShiftService::openShift(2);
     check('новый товар появляется в новой смене с остатком 0', (int) (array_column(ShiftService::itemsFull($s4), 'opening_qty', 'product_id')[4] ?? -1) === 0);
 
+    // Популярность: донер двигался во всех 3 закрытых сменах → первый
+    $pop = ShiftService::popularity();
+    check('популярность: донер двигался в 3 сменах', ($pop[1]['shifts'] ?? 0) === 3, json_encode($pop));
+    $ranked = ShiftService::rankItems(ShiftService::itemsFull($s4), $pop);
+    check('форма: самый частый товар первым', (int) $ranked[0]['product_id'] === 1 && (int) end($ranked)['product_id'] === 4, json_encode(array_column($ranked, 'product_id')));
+    $closedRanked = ShiftService::rankClosedItems(ShiftService::itemsFull($s3), $pop);
+    check('отчёт: сначала с продажами в смене, по убыванию', (int) $closedRanked[0]['sold_qty'] >= (int) $closedRanked[1]['sold_qty']);
+    $apdf = ShiftService::analytics(date('Y-m-d', strtotime('-1 day')), date('Y-m-d', strtotime('+1 day')))['products'];
+    check('аналитика: самый продаваемый первым', (int) $apdf[0]['product_id'] === 1);
+
+    // PDF отчёт смены
+    $pdfData = \PIZ\V3\PdfService::shift(ShiftService::shift($s3), $closedRanked, 'Продавец', 'Продавец', 'КИОСК ДОНЕР');
+    check('PDF смены сформирован', str_starts_with($pdfData, '%PDF') && strlen($pdfData) > 3000, (string) strlen($pdfData));
+
     // Аналитика
     $a = ShiftService::analytics(date('Y-m-d', strtotime('-1 day')), date('Y-m-d', strtotime('+1 day')));
     $row = array_column($a['products'], null, 'product_id')[1];

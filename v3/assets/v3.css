@@ -203,3 +203,76 @@
 .btn--success:hover { background: #17824c; }
 .v3-summary { justify-content: flex-start; }
 @media (max-width: 800px) { .v3-foot-actions { width: 100%; } .v3-foot-actions .btn { flex: 1; justify-content: center; } }
+
+/* ───────── v3.2: нижняя панель действий и мобильная вёрстка ───────── */
+.v3-bottom { position: sticky; bottom: 0; z-index: 45; margin: 14px 0 0; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: #141821; color: #fff; border-radius: 14px 14px 0 0; box-shadow: 0 -10px 30px -12px rgba(0,0,0,.45); }
+.v3-bottom__stats { display: flex; gap: 22px; flex-wrap: wrap; margin-bottom: 9px; }
+.v3-bottom__stats span { display: block; font-size: 9.5px; text-transform: uppercase; letter-spacing: .08em; color: #8e9aad; }
+.v3-bottom__stats strong { font-size: 14px; font-variant-numeric: tabular-nums; }
+.v3-bottom__btns { display: flex; align-items: center; gap: 10px; }
+.v3-bottom__btns .btn { min-height: 46px; justify-content: center; }
+.v3-bottom__btns .btn[hidden], .v3-bottom__btns .v3-reprice[hidden] { display: none; }
+.v3-bottom .v3-reprice { color: #cdd5e2; font-size: 11px; }
+.v3-grow { flex: 1; }
+.v3-tabbar { display: none; }
+.v3-cat-row th { position: static; }
+
+@media (max-width: 800px) {
+    .v3-header { padding: 8px 14px; flex-wrap: nowrap; }
+    .v3-nav { display: none; }
+    .v3-brand small { display: none; }
+    .v3-user { margin-left: auto; }
+    .v3-main { padding: 14px 12px 96px; }
+    .v3-focus .v3-main { padding-bottom: 150px; }
+    .v3-page-head { margin-bottom: 12px; gap: 10px; }
+    .v3-page-head h2 { font-size: 22px; }
+    .v3-page-head p { font-size: 12px; }
+    .v3-page-head .btn, .v3-actions .btn { min-height: 44px; }
+    .v3-actions { width: 100%; }
+    .v3-actions .btn { flex: 1; justify-content: center; }
+    .input, .select, textarea.input { font-size: 16px; }
+    .btn { min-height: 44px; }
+    .btn--sm { min-height: 38px; }
+
+    /* нижняя навигация */
+    .v3-tabbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; background: #fff; border-top: 1px solid var(--v3-line); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 24px -16px rgba(20,24,33,.3); }
+    .v3-tabbar a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 2px; color: #7c8798; font-size: 10.5px; font-weight: 650; text-decoration: none; border-radius: 10px; }
+    .v3-tabbar a .icon { width: 22px; height: 22px; }
+    .v3-tabbar a.is-active { color: var(--brand-ink); background: #fff3e9; }
+
+    /* форма закрытия: панель всегда видна внизу */
+    .v3-bottom { position: fixed; left: 0; right: 0; margin: 0; border-radius: 16px 16px 0 0; padding: 8px 12px calc(10px + env(safe-area-inset-bottom)); }
+    .v3-bottom__stats { gap: 18px; margin-bottom: 7px; }
+    .v3-bottom__stats strong { font-size: 13px; }
+    .v3-hide-m { display: none; }
+    .v3-bottom__btns .btn--lg { padding: 12px 14px; font-size: 15px; font-weight: 700; }
+    .v3-tabs { top: 52px; }
+    .v3-tab-tools { padding: 8px 12px; }
+    .v3-toolbar__search { max-width: none; flex: 1 1 100%; }
+    .v3-draft { width: 100%; margin: 0; }
+    .v3-hint { padding: 9px 12px; font-size: 12px; }
+    .v3-qty { width: 78px; height: 44px; font-size: 17px; }
+    .v3-comment { height: 44px; font-size: 14px; min-width: 130px; }
+    .v3-name { min-width: 110px; }
+    .v3-thumb { display: none; }
+    .v3-stock-tools { padding: 8px 12px 0; }
+    .v3-chip { padding: 9px 13px; font-size: 12.5px; }
+
+    /* диалог — «шторка» снизу */
+    .v3-dialog { margin: auto 0 0; width: 100%; max-width: none; border-radius: 20px 20px 0 0; padding: 20px 16px calc(18px + env(safe-area-inset-bottom)); }
+    .v3-dialog__actions { flex-direction: column-reverse; }
+    .v3-dialog__actions .btn { width: 100%; min-height: 50px; justify-content: center; }
+
+    /* история и аналитика */
+    .v3-shifts-table th:nth-child(2), .v3-shifts-table td:nth-child(2),
+    .v3-shifts-table th:nth-child(4), .v3-shifts-table td:nth-child(4) { display: none; }
+    .v3-shifts-table td:last-child { white-space: normal; }
+    .v3-shifts-table td:last-child .btn { margin: 2px 0; }
+    .v3-analysis-table td:first-child, .v3-analysis-table th:first-child { position: sticky; left: 0; background: #fff; z-index: 1; box-shadow: 2px 0 0 var(--v3-line); }
+    .v3-analysis-summary { gap: 10px 16px; padding: 12px; }
+    .v3-filter-card .btn, .v3-filter-card .field { flex: 1 1 100%; }
+    .v3-filter-card .btn { justify-content: center; }
+    .v3-presets { width: 100%; justify-content: space-around; padding: 4px 0; }
+    .v3-stat-card { padding: 16px; }
+    .btn--lg { width: 100%; justify-content: center; min-height: 50px; }
+}

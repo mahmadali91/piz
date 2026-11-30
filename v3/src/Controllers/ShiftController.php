@@ -5,6 +5,7 @@ namespace PIZ\V3\Controllers;
 use PIZ\V3\Auth;
 use PIZ\V3\Database;
 use PIZ\V3\LockService;
+use PIZ\V3\PdfService;
 use PIZ\V3\ShiftException;
 use PIZ\V3\ShiftService;
 use PIZ\V3\View;
@@ -148,10 +149,30 @@ final class ShiftController
             'title' => 'Смена №' . $shift['number'],
             'user' => Auth::user(),
             'shift' => $shift,
-            'items' => ShiftService::itemsFull((int) $shift['id']),
+            'items' => ShiftService::rankClosedItems(ShiftService::itemsFull((int) $shift['id']), ShiftService::popularity()),
             'opener' => Database::fetchValue('SELECT name FROM ' . V3_DB_PREFIX . 'users WHERE id = ?', [(int) $shift['opened_by']]),
             'closer' => Database::fetchValue('SELECT name FROM ' . V3_DB_PREFIX . 'users WHERE id = ?', [(int) ($shift['closed_by'] ?? 0)]),
         ]);
+    }
+
+    public function pdf(string $id): void
+    {
+        Auth::requireLogin();
+        $shift = ShiftService::shift((int) $id);
+        if (!$shift || $shift['status'] !== 'closed') {
+            flash('error', 'PDF доступен для закрытой смены.');
+            redirect_v3('shifts');
+        }
+        $name = static fn ($uid) => (string) Database::fetchValue('SELECT name FROM ' . V3_DB_PREFIX . 'users WHERE id = ?', [(int) $uid]);
+        $items = ShiftService::rankClosedItems(ShiftService::itemsFull((int) $shift['id']), ShiftService::popularity());
+        $store = (string) (Database::fetchValue('SELECT svalue FROM ' . V3_DB_PREFIX . 'settings WHERE skey = "store_name"') ?: 'КИОСК ДОНЕР');
+        $data = PdfService::shift($shift, $items, $name($shift['opened_by']), $name($shift['closed_by'] ?? 0), $store);
+        header('Content-Type: application/pdf');
+        header('Content-Disposition: attachment; filename="shift-' . (int) $shift['number'] . '-' . date('d.m.Y', strtotime((string) $shift['closed_at'])) . '.pdf"');
+        header('Content-Length: ' . strlen($data));
+        header('Cache-Control: no-store');
+        echo $data;
+        exit;
     }
 
     public function shifts(): void
@@ -247,7 +268,14 @@ final class ShiftController
      */
     private function renderForm(array $shift, array $values, array $errors, bool $editing, int $status = 200): void
     {
-        $items = ShiftService::itemsFull((int) $shift['id']);
+        $pop = ShiftService::popularity();
+        $items = ShiftService::rankItems(ShiftService::itemsFull((int) $shift['id']), $pop);
+        $frequent = [];
+        foreach ($items as $it) {
+            if (count($frequent) < 12 && isset($pop[(int) $it['product_id']])) {
+                $frequent[(int) $it['product_id']] = true;
+            }
+        }
         $lock = LockService::active();
         $user = Auth::user();
         $mine = $lock && (int) $lock['admin_id'] === (int) $user['id'];
@@ -257,6 +285,7 @@ final class ShiftController
             'user' => $user,
             'shift' => $shift,
             'items' => $items,
+            'frequent' => $frequent,
             'values' => $values,
             'errors' => $errors,
             'editing' => $editing,

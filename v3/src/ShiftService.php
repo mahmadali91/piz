@@ -402,6 +402,57 @@ final class ShiftService
         return $recalculated;
     }
 
+    // ───────────── популярность товаров ─────────────
+
+    /**
+     * Ранг товара: сколько из последних $window закрытых смен по нему было движение
+     * (продажа, приход или расход), затем — сколько всего единиц прошло.
+     *
+     * @return array<int,array{shifts:int,units:int,sold:int}>
+     */
+    public static function popularity(int $window = 30): array
+    {
+        $rows = Database::fetchAll(
+            'SELECT si.product_id, COUNT(DISTINCT si.shift_id) shifts_moved,
+                    SUM(si.income_qty + si.expense_qty + si.sold_qty) units, SUM(si.sold_qty) sold
+             FROM ' . self::t('shift_items') . ' si
+             JOIN (SELECT id FROM ' . self::t('shifts') . ' WHERE status = "closed" ORDER BY id DESC LIMIT ' . max(1, $window) . ') s ON s.id = si.shift_id
+             WHERE si.sold_qty > 0 OR si.income_qty > 0 OR si.expense_qty > 0
+             GROUP BY si.product_id'
+        );
+        $out = [];
+        foreach ($rows as $r) {
+            $out[(int) $r['product_id']] = ['shifts' => (int) $r['shifts_moved'], 'units' => (int) $r['units'], 'sold' => (int) $r['sold']];
+        }
+        return $out;
+    }
+
+    /** Сортировка строк по популярности: чаще движение → больше единиц → по названию. */
+    public static function rankItems(array $items, array $pop): array
+    {
+        usort($items, static function (array $a, array $b) use ($pop): int {
+            $pa = $pop[(int) $a['product_id']] ?? ['shifts' => 0, 'units' => 0];
+            $pb = $pop[(int) $b['product_id']] ?? ['shifts' => 0, 'units' => 0];
+            return [$pb['shifts'], $pb['units'], $a['name']] <=> [$pa['shifts'], $pa['units'], $b['name']];
+        });
+        return $items;
+    }
+
+    /** Для закрытой смены: сначала то, что двигалось в ней (по продажам), затем по популярности. */
+    public static function rankClosedItems(array $items, array $pop): array
+    {
+        $items = self::rankItems($items, $pop);
+        usort($items, static function (array $a, array $b): int {
+            $ma = (int) $a['sold_qty'] + (int) $a['income_qty'] + (int) $a['expense_qty'];
+            $mb = (int) $b['sold_qty'] + (int) $b['income_qty'] + (int) $b['expense_qty'];
+            if (($ma > 0) !== ($mb > 0)) {
+                return $mb > 0 ? 1 : -1;
+            }
+            return (int) $b['sold_qty'] <=> (int) $a['sold_qty'];
+        });
+        return $items;
+    }
+
     // ───────────── аналитика ─────────────
 
     /**
@@ -440,7 +491,7 @@ final class ShiftService
             $products[$pid]['profit'] += (int) $row['profit_kop'];
         }
         $products = array_values($products);
-        usort($products, static fn (array $a, array $b): int => strcmp($a['name'], $b['name']));
+        usort($products, static fn (array $a, array $b): int => [$b['sold'], $b['income'] + $b['expense'], $a['name']] <=> [$a['sold'], $a['income'] + $a['expense'], $b['name']]);
         $totals = ['opening' => 0, 'income' => 0, 'expense' => 0, 'sold' => 0, 'revenue' => 0, 'cost' => 0, 'expense_cost' => 0, 'profit' => 0];
         foreach ($products as $row) {
             foreach ($totals as $key => $_) {

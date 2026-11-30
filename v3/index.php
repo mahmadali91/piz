@@ -32,6 +32,7 @@ $routes = [
 
     ['POST', '#^/shift/open$#', fn () => $shift->open()],
     ['GET', '#^/shift/(\d+)$#', fn (string $id) => $shift->view($id)],
+    ['GET', '#^/shift/(\d+)/pdf$#', fn (string $id) => $shift->pdf($id)],
     ['GET', '#^/shift/(\d+)/close$#', fn (string $id) => $shift->closeForm($id)],
     ['POST', '#^/shift/(\d+)/close$#', fn (string $id) => $shift->closeSave($id)],
     ['POST', '#^/shift/(\d+)/draft$#', fn (string $id) => $shift->draft($id)],

@@ -1,4 +1,5 @@
 <?php
+$focus = true;
 /** @var array $shift */
 /** @var list<array> $items */
 /** @var array<int,array> $values */
@@ -9,8 +10,14 @@
 $action = v3_url('shift/' . (int) $shift['id'] . ($editing ? '/edit' : '/close'));
 $groups = [];
 foreach ($items as $item) {
-    $groups[(string) $item['category']][] = $item;
+    $isFrequent = isset($frequent[(int) $item['product_id']]);
+    $groups[$isFrequent ? '★ Частые товары' : (string) $item['category']][] = $item;
 }
+// «Частые» — всегда первой группой, остальные категории — по алфавиту.
+$top = $groups['★ Частые товары'] ?? [];
+unset($groups['★ Частые товары']);
+ksort($groups);
+$groups = ($top ? ['★ Частые товары' => $top] : []) + $groups;
 $cell = static function (array $item, string $key, array $values, bool $editing): string {
     $pid = (int) $item['product_id'];
     if (isset($values[$pid][$key])) {
@@ -141,32 +148,31 @@ $tabs = [
                 <div class="v3-panel-foot">
                     <?php if ($key === 'income'): ?>
                         <span class="muted">Привезли всего: <b data-total="income">0</b> ед. · позиций: <b data-total="income-pos">0</b></span>
-                        <div class="v3-foot-actions"><button type="button" class="btn btn--primary btn--lg" data-go="expense">Далее: Расход →</button></div>
                     <?php elseif ($key === 'expense'): ?>
                         <span class="muted">Списали всего: <b data-total="expense">0</b> ед. · позиций: <b data-total="expense-pos">0</b></span>
-                        <div class="v3-foot-actions"><button type="button" class="btn btn--ghost" data-go="income">← Назад</button><button type="button" class="btn btn--primary btn--lg" data-go="stock">Далее: Остатки →</button></div>
                     <?php else: ?>
                         <span class="muted">Посчитано остатков: <b data-counted>0</b> из <?= count($items) ?></span>
-                        <div class="v3-foot-actions">
-                            <button type="button" class="btn btn--ghost" data-go="expense">← Назад</button>
-                            <?php if ($editing): ?>
-                                <label class="checkbox" title="Пересчитать выручку и себестоимость этой смены по ценам из каталога"><input type="checkbox" name="reprice" value="1"> Цены из каталога</label>
-                            <?php endif; ?>
-                            <button class="btn btn--success btn--lg" type="button" data-open-confirm><?= icon_v3('check') ?> <?= $editing ? 'Проверить и сохранить' : 'Закрыть смену' ?></button>
-                        </div>
                     <?php endif; ?>
                 </div>
             </div>
         <?php endforeach; ?>
     </div>
 
-    <div class="v3-summary" data-summary>
-        <div class="v3-summary__cells">
+    <div class="v3-bottom" data-bottom>
+        <div class="v3-bottom__stats">
             <div><span>Продано</span><strong data-sum-sold>0 шт</strong></div>
             <div><span>Выручка</span><strong data-sum-revenue>0 ₽</strong></div>
-            <div><span>Себестоимость</span><strong data-sum-cost>0 ₽</strong></div>
-            <div><span>Списано</span><strong data-sum-expense>0 ₽</strong></div>
+            <div class="v3-hide-m"><span>Себестоимость</span><strong data-sum-cost>0 ₽</strong></div>
+            <div class="v3-hide-m"><span>Списано</span><strong data-sum-expense>0 ₽</strong></div>
             <div><span>Прибыль</span><strong class="v3-green" data-sum-profit>0 ₽</strong></div>
+        </div>
+        <div class="v3-bottom__btns">
+            <button type="button" class="btn btn--ghost btn--lg" data-nav="back" hidden>← Назад</button>
+            <?php if ($editing): ?>
+                <label class="checkbox v3-reprice" data-reprice hidden title="Пересчитать выручку и себестоимость этой смены по ценам из каталога"><input type="checkbox" name="reprice" value="1"> Цены каталога</label>
+            <?php endif; ?>
+            <button type="button" class="btn btn--primary btn--lg v3-grow" data-nav="next">Далее →</button>
+            <button type="button" class="btn btn--success btn--lg v3-grow" data-open-confirm hidden><?= icon_v3('check') ?> <?= $editing ? 'Проверить и сохранить' : 'Закрыть смену' ?></button>
         </div>
     </div>
 
