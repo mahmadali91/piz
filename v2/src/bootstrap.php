@@ -56,7 +56,7 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
 
-$configFile = dirname(V2_ROOT, 2) . '/config/config.php';
+$configFile = dirname(V2_ROOT) . '/config/config.php';
 $config = is_file($configFile) ? require $configFile : [];
 $config = is_array($config) ? $config : [];
 $GLOBALS['v2_config'] = $config;
