@@ -4,6 +4,7 @@
 ?>
 <div class="v2-page-head">
     <div><span class="v2-kicker">Хронология</span><h2>История смен</h2><p>Каждая закрытая смена хранит приход, расход, остаток и рассчитанные продажи.</p></div>
+    <?php if ($lock): ?><form method="post" action="<?= v2_url('unlock') ?>" style="display:inline"><?= csrf_field() ?><button class="btn btn--ghost" type="submit"><?= icon_v2('shield') ?> Снять блокировку</button></form><?php endif; ?>
     <?php if ($current): ?><a class="btn btn--primary" href="<?= v2_url('shift/' . (int) $current['id'] . '/close') ?>">Текущая смена №<?= (int) $current['id'] ?></a><?php endif; ?>
 </div>
 <section class="card">
@@ -20,6 +21,7 @@
                     <td class="num"><?= h(money_v2((int) $shift['total_revenue_kop'])) ?></td>
                     <td class="num"><strong><?= h(money_v2((int) $shift['total_profit_kop'])) ?></strong></td>
                     <td>
+                        <a class="btn btn--ghost btn--sm" href="<?= v2_url('shift/' . (int) $shift['id']) ?>">Открыть</a>
                         <?php if ($shift['status'] === 'closed' && ($user['role'] ?? '') === 'admin'): ?>
                             <a class="btn btn--ghost btn--sm" href="<?= v2_url('shift/' . (int) $shift['id'] . '/edit') ?>"><?= icon_v2('edit') ?> Изменить</a>
                         <?php elseif ($shift['status'] === 'open'): ?>

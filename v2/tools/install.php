@@ -55,6 +55,24 @@ if (!v2_column_exists($pdo, 'v2_products', 'low_stock')) {
     $pdo->exec('ALTER TABLE v2_products ADD COLUMN low_stock INT NOT NULL DEFAULT 3 AFTER unit');
     echo "migration: v2_products.low_stock added\n";
 }
+foreach ([
+    'v2_shifts' => [
+        'draft_json' => 'TEXT NULL',
+        'draft_at' => 'DATETIME NULL',
+        'edited_by' => 'INT UNSIGNED NULL',
+        'edited_at' => 'DATETIME NULL',
+    ],
+    'v2_locks' => [
+        'admin_name' => 'VARCHAR(120) NULL',
+    ],
+] as $table => $columns) {
+    foreach ($columns as $col => $def) {
+        if (!v2_column_exists($pdo, $table, $col)) {
+            $pdo->exec("ALTER TABLE `{$table}` ADD COLUMN {$col} {$def}");
+            echo "migration: {$table}.{$col} added\n";
+        }
+    }
+}
 
 Database::query('INSERT IGNORE INTO v2_settings (skey, svalue) VALUES ("initialized", "0")');
 Database::query('INSERT IGNORE INTO v2_settings (skey, svalue) VALUES ("store_name", "КИОСК ДОНЕР")');

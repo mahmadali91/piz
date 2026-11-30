@@ -14,6 +14,7 @@
     <label class="field"><span class="label">По</span><input class="input" type="date" name="to" value="<?= h($to) ?>"></label>
     <label class="field"><span class="label">Или смена</span><select class="select" name="shift_id"><option value="">Все смены за период</option><?php foreach ($closed as $s): ?><option value="<?= (int) $s['id'] ?>" <?= (int) $shiftId === (int) $s['id'] ? 'selected' : '' ?>>№<?= (int) $s['id'] ?> · <?= h(date('d.m.Y', strtotime((string) $s['opened_at']))) ?></option><?php endforeach; ?></select></label>
     <button class="btn btn--primary btn--sm" type="submit"><?= icon_v2('filter') ?> Показать</button>
+    <a class="btn btn--ghost btn--sm" href="<?= v2_url('analytics/csv') ?>?from=<?= urlencode($from) ?>&to=<?= urlencode($to) ?>&shift_id=<?= (int) $shiftId ?>"><?= icon_v2('download') ?> CSV</a>
 </form>
 <section class="card">
     <div class="v2-analysis-summary">

@@ -218,6 +218,7 @@ final class ShiftService
             throw new RuntimeException('Редактировать можно только закрытую смену.');
         }
         $opening = self::openingFor($shiftId);
+        self::ensureItems($shiftId);
         $products = Database::fetchAll('SELECT * FROM ' . self::t('products') . ' ORDER BY id ASC');
         $pdo = Database::pdo();
         $pdo->beginTransaction();
@@ -228,7 +229,7 @@ final class ShiftService
                 $openingQty = (int) ($opening[$pid] ?? 0);
                 $income = self::parseQty($row['income'] ?? '', 0);
                 $expense = self::parseQty($row['expense'] ?? '', 0);
-                $closing = self::parseQty($row['closing'] ?? '', $openingQty);
+                $closing = self::parseQty($row['closing'] ?? '', max(0, $openingQty + (int) $income - (int) $expense));
                 if ($income === false || $expense === false || $closing === false) {
                     throw new RuntimeException('Все количества должны быть целыми неотрицательными числами.');
                 }
@@ -261,7 +262,7 @@ final class ShiftService
                 self::cascadeAfter($shiftId);
             } else {
                 Database::query(
-                    'UPDATE ' . self::t('shifts') . ' SET status = "closed", closed_by = ?, closed_at = ? WHERE id = ?',
+                    'UPDATE ' . self::t('shifts') . ' SET status = "closed", closed_by = ?, closed_at = ?, draft_json = NULL, draft_at = NULL WHERE id = ?',
                     [$userId, now_v2(), $shiftId]
                 );
             }
@@ -270,6 +271,75 @@ final class ShiftService
             if ($pdo->inTransaction()) { $pdo->rollBack(); }
             throw $e;
         }
+    }
+
+    // ───────────── черновик и состав смены ─────────────
+
+    /** @param array<int|string,array> $input */
+    public static function saveDraft(int $shiftId, array $input): void
+    {
+        $clean = [];
+        foreach ($input as $pid => $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $clean[(int) $pid] = [
+                'income' => mb_substr(trim((string) ($row['income'] ?? '')), 0, 9),
+                'expense' => mb_substr(trim((string) ($row['expense'] ?? '')), 0, 9),
+                'closing' => mb_substr(trim((string) ($row['closing'] ?? '')), 0, 9),
+                'comment' => mb_substr(trim((string) ($row['comment'] ?? '')), 0, 255),
+            ];
+        }
+        Database::query(
+            'UPDATE ' . self::t('shifts') . ' SET draft_json = ?, draft_at = ? WHERE id = ? AND status = "open"',
+            [json_encode($clean, JSON_UNESCAPED_UNICODE), now_v2(), $shiftId]
+        );
+    }
+
+    /** @return array<int,array> */
+    public static function draft(array $shift): array
+    {
+        $data = json_decode((string) ($shift['draft_json'] ?? ''), true);
+        $out = [];
+        if (is_array($data)) {
+            foreach ($data as $pid => $row) {
+                $out[(int) $pid] = is_array($row) ? $row : [];
+            }
+        }
+        return $out;
+    }
+
+    public static function ensureItems(int $shiftId): void
+    {
+        $have = [];
+        foreach (Database::fetchAll('SELECT product_id FROM ' . self::t('shift_items') . ' WHERE shift_id = ?', [$shiftId]) as $row) {
+            $have[(int) $row['product_id']] = true;
+        }
+        $opening = self::openingFor($shiftId);
+        foreach (Database::fetchAll('SELECT * FROM ' . self::t('products') . ' ORDER BY id ASC') as $product) {
+            $pid = (int) $product['id'];
+            if (isset($have[$pid])) {
+                continue;
+            }
+            $start = (int) ($opening[$pid] ?? 0);
+            Database::query(
+                'INSERT INTO ' . self::t('shift_items') . '
+                 (shift_id, product_id, name, sku, unit, opening_qty, income_qty, expense_qty, expense_comment, closing_qty, sold_qty, sale_price_kop, cost_price_kop, revenue_kop, cost_kop, expense_cost_kop, profit_kop)
+                 VALUES (?, ?, ?, ?, ?, ?, 0, 0, "", ?, 0, ?, ?, 0, 0, 0, 0)',
+                [$shiftId, $pid, $product['name'], $product['sku'], $product['unit'], $start, $start,
+                 (int) $product['sale_price_kop'], (int) $product['purchase_price_kop']]
+            );
+        }
+    }
+
+    public static function itemsFull(int $shiftId): array
+    {
+        return self::items($shiftId);
+    }
+
+    public static function recentClosed(int $limit = 5): array
+    {
+        return array_slice(array_values(array_filter(self::shifts(100), static fn (array $s): bool => $s['status'] === 'closed')), 0, $limit);
     }
 
     public static function recalcTotals(int $shiftId): void
@@ -326,7 +396,7 @@ final class ShiftService
     public static function analytics(string $from, string $to, ?int $shiftId = null): array
     {
         $params = [$from . ' 00:00:00', $to . ' 23:59:59'];
-        $where = 's.status = "closed" AND s.opened_at >= ? AND s.opened_at <= ?';
+        $where = 's.status = "closed" AND s.closed_at >= ? AND s.closed_at <= ?';
         if ($shiftId !== null && $shiftId > 0) {
             $where .= ' AND s.id = ?';
             $params[] = $shiftId;

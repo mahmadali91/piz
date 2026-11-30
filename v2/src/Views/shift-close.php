@@ -18,7 +18,7 @@ $openingMap = $opening ?? [];
 <?php if ($lock && $editing): ?>
     <div class="card v2-lock-note"><?= icon_v2('shield') ?> Режим редактирования открыт. Пока вы здесь, продавцы не смогут закрыть текущую смену. Лимит — 15 минут.</div>
 <?php endif; ?>
-<form method="post" action="<?= $action ?>" class="card v2-form-card" data-v2-count-form>
+<form method="post" action="<?= $action ?>" class="card v2-form-card" data-v2-count-form data-shift-id="<?= (int) $shift['id'] ?>" data-editing="<?= $editing ? '1' : '0' ?>">
     <?= csrf_field() ?>
 
     <div class="v2-tabs" role="tablist">
@@ -76,6 +76,7 @@ $openingMap = $opening ?? [];
 
     <div class="v2-form-actions">
         <span class="muted">Продажи = входящий + приход − расход − текущий остаток</span>
+        <span class="v2-draft-status" data-v2-draft-status></span>
         <?php if (!$locked): ?><button class="btn btn--primary" type="submit"><?= icon_v2('check') ?> <?= $editing ? 'Сохранить и пересчитать' : 'Закрыть смену' ?></button><?php endif; ?>
     </div>
 </form>
@@ -153,5 +154,43 @@ $openingMap = $opening ?? [];
     }
     form.addEventListener('input', calc);
     calc();
+
+    // Автосохранение черновика (только для открытой смены) + heartbeat при правке
+    var shiftId = form.getAttribute('data-shift-id');
+    var editing = form.getAttribute('data-editing') === '1';
+    var statusEl = form.querySelector('[data-v2-draft-status]');
+    var tokenInput = form.querySelector('input[name="_token"]');
+    var token = tokenInput ? tokenInput.value : '';
+    function collect() {
+        var item = {};
+        form.querySelectorAll('input[name^="item["]').forEach(function (input) {
+            var m = input.name.match(/^item\[([0-9]+)\]\[([a-z]+)\]$/);
+            if (!m) return;
+            var pid = m[1]; var field = m[2];
+            item[pid] = item[pid] || {};
+            item[pid][field] = input.value;
+        });
+        return item;
+    }
+    if (!editing) {
+        var timer = null;
+        form.addEventListener('input', function () {
+            if (statusEl) { statusEl.textContent = 'Сохраняю…'; statusEl.classList.remove('is-saved'); }
+            clearTimeout(timer);
+            timer = setTimeout(function () {
+                fetch('<?= v2_url('shift/') ?>' + shiftId + '/draft', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json', 'X-CSRF-Token': token, 'Accept': 'application/json'},
+                    body: JSON.stringify({item: collect()})
+                }).then(function (r) { return r.json(); }).then(function (d) {
+                    if (d && d.ok && statusEl) { statusEl.textContent = 'Сохранено ' + d.saved_at; statusEl.classList.add('is-saved'); }
+                }).catch(function () { if (statusEl) statusEl.textContent = ''; });
+            }, 900);
+        });
+    } else {
+        setInterval(function () {
+            fetch('<?= v2_url('api/heartbeat') ?>', {method: 'POST', headers: {'X-CSRF-Token': token, 'Accept': 'application/json'}}).catch(function () {});
+        }, 30000);
+    }
 })();
 </script>
