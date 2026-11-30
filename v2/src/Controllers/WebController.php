@@ -26,6 +26,8 @@ final class WebController
             'current' => $current,
             'last' => $last,
             'lock' => $lock,
+            'recent' => ShiftService::recentClosed(5),
+            'draftCount' => $current ? count(ShiftService::draft($current)) : 0,
         ]);
     }
 
@@ -117,7 +119,15 @@ final class WebController
             redirect_v2('');
         }
         $lock = lock_active();
+        ShiftService::ensureItems((int) $shift['id']);
         $items = ShiftService::items((int) $shift['id']);
+        foreach (ShiftService::draft($shift) as $pid => $v) {
+            if (!isset($items[$pid])) { continue; }
+            $items[$pid]['income_qty'] = (int) ($v['income'] ?? 0);
+            $items[$pid]['expense_qty'] = (int) ($v['expense'] ?? 0);
+            $items[$pid]['closing_qty'] = $v['closing'] !== '' ? (int) $v['closing'] : $items[$pid]['closing_qty'];
+            $items[$pid]['expense_comment'] = (string) ($v['comment'] ?? '');
+        }
         View::render('shift-close', [
             'title' => 'Закрытие смены №' . $shift['id'],
             'user' => Auth::user(),
@@ -145,7 +155,7 @@ final class WebController
         try {
             ShiftService::saveCounts((int) $id, $_POST['item'] ?? [], (int) Auth::user()['id'], false);
             flash('success', 'Смена закрыта. Продажи рассчитаны.');
-            redirect_v2('shifts');
+            redirect_v2('shift/' . (int) $id);
         } catch (\Throwable $e) {
             flash('error', $e->getMessage());
             redirect_v2('shift/' . (int) $id . '/close');
@@ -160,7 +170,12 @@ final class WebController
             flash('error', 'Редактировать можно только закрытую смену.');
             redirect_v2('shifts');
         }
-        acquire_edit_lock((int) $shift['id'], (int) Auth::user()['id']);
+        try {
+            acquire_edit_lock((int) $shift['id'], Auth::user());
+        } catch (\Throwable $e) {
+            flash('error', $e->getMessage());
+            redirect_v2('shifts');
+        }
         $items = ShiftService::items((int) $shift['id']);
         $opening = ShiftService::openingFor((int) $shift['id']);
         View::render('shift-close', [
@@ -183,12 +198,17 @@ final class WebController
             flash('error', 'Редактировать можно только закрытую смену.');
             redirect_v2('shifts');
         }
+        if (!lock_holds((int) Auth::user()['id'], (int) $id)) {
+            flash('error', 'Блокировка редактирования потеряна. Откройте смену для правки заново.');
+            redirect_v2('shifts');
+        }
         try {
             ShiftService::saveCounts((int) $id, $_POST['item'] ?? [], (int) Auth::user()['id'], true);
             release_edit_lock();
             flash('success', 'Смена обновлена, последующие остатки пересчитаны.');
-            redirect_v2('shifts');
+            redirect_v2('shift/' . (int) $id);
         } catch (\Throwable $e) {
+            lock_heartbeat((int) Auth::user()['id']);
             flash('error', $e->getMessage());
             redirect_v2('shift/' . (int) $id . '/edit');
         }
@@ -487,6 +507,85 @@ final class WebController
             'products' => $data['products'],
             'totals' => $data['totals'],
         ]);
+    }
+
+    public function view(string $id): void
+    {
+        Auth::requireLogin();
+        $shift = ShiftService::shift((int) $id);
+        if (!$shift) {
+            flash('error', 'Смена не найдена.');
+            redirect_v2('shifts');
+        }
+        if ($shift['status'] === 'open') {
+            redirect_v2('shift/' . (int) $shift['id'] . '/close');
+        }
+        View::render('shift-view', [
+            'title' => 'Смена №' . (int) $shift['id'],
+            'user' => Auth::user(),
+            'shift' => $shift,
+            'items' => ShiftService::itemsFull((int) $shift['id']),
+            'opener' => Database::fetchValue('SELECT name FROM ' . V2_DB_PREFIX . 'users WHERE id = ?', [(int) $shift['opened_by']]),
+            'closer' => Database::fetchValue('SELECT name FROM ' . V2_DB_PREFIX . 'users WHERE id = ?', [(int) ($shift['closed_by'] ?? 0)]),
+        ]);
+    }
+
+    public function draft(string $id): void
+    {
+        Auth::requireLogin();
+        $shift = ShiftService::shift((int) $id);
+        if (!$shift || $shift['status'] !== 'open') {
+            json_response(['ok' => false, 'error' => 'Смена не открыта.'], 404);
+        }
+        $data = json_decode((string) file_get_contents('php://input'), true);
+        ShiftService::saveDraft((int) $shift['id'], is_array($data['item'] ?? null) ? $data['item'] : []);
+        json_response(['ok' => true, 'saved_at' => date('H:i:s')]);
+    }
+
+    public function apiLock(): void
+    {
+        Auth::requireLogin();
+        $lock = lock_active();
+        $mine = $lock && (int) $lock['admin_id'] === (int) Auth::user()['id'];
+        json_response(['ok' => true, 'locked' => $lock !== null && !$mine, 'message' => lock_message()]);
+    }
+
+    public function apiHeartbeat(): void
+    {
+        Auth::requireAdmin();
+        json_response(['ok' => lock_heartbeat((int) Auth::user()['id'])]);
+    }
+
+    public function unlock(): void
+    {
+        Auth::requireAdmin();
+        release_edit_lock();
+        flash('success', 'Блокировка снята.');
+        redirect_v2('shifts');
+    }
+
+    public function analyticsCsv(): void
+    {
+        Auth::requireAdmin();
+        $from = (string) ($_GET['from'] ?? date('Y-m-01'));
+        $to = (string) ($_GET['to'] ?? date('Y-m-d'));
+        $shiftId = (int) ($_GET['shift_id'] ?? 0);
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $from)) { $from = date('Y-m-01'); }
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $to)) { $to = date('Y-m-d'); }
+        $data = ShiftService::analytics($from, $to, $shiftId > 0 ? $shiftId : null);
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="analytics-' . date('Y-m-d') . '.csv"');
+        echo "\xEF\xBB\xBF";
+        $out = fopen('php://output', 'w');
+        fputcsv($out, ['Товар', 'Начальный остаток', 'Пришло', 'Списано', 'Продано шт.', 'Выручка', 'Себестоимость', 'Чистая прибыль'], ';', '"', '');
+        foreach ($data['products'] as $p) {
+            fputcsv($out, [
+                v2_csv_safe($p['name']), (int) $p['opening'], (int) $p['income'], (int) $p['expense'], (int) $p['sold'],
+                v2_kop_input((int) $p['revenue']), v2_kop_input((int) $p['cost']), v2_kop_input((int) $p['profit']),
+            ], ';', '"', '');
+        }
+        fclose($out);
+        exit;
     }
 
     public function health(): void

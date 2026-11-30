@@ -127,3 +127,7 @@
     .v2-tab-search { flex: 1; width: auto; }
     .v2-tab-title { display: none; }
 }
+.v2-list-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--v2-line); }
+.v2-list-head .muted { font-size: 11px; text-decoration: none; }
+.v2-draft-status { font-size: 11px; color: var(--muted); }
+.v2-draft-status.is-saved { color: #1d9a5b; }

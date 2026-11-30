@@ -4,6 +4,8 @@
 /** @var array|null $current */
 /** @var array|null $last */
 /** @var array|null $lock */
+/** @var array $recent */
+/** @var int $draftCount */
 ?>
 <div class="v2-page-head">
     <div><span class="v2-kicker">Пакетный учёт по сменам</span><h2><?= $initialized ? 'Смена' : 'Подготовка системы' ?></h2><p>Продажи рассчитываются при закрытии смены: входящий остаток + приход − расход − фактический остаток.</p></div>
@@ -34,6 +36,7 @@
             <span class="v2-kicker">Открыта</span>
             <h3>Смена №<?= (int) $current['id'] ?></h3>
             <p class="muted"><?= h(date('d.m.Y H:i', strtotime((string) $current['opened_at']))) ?> · <?= h($user['name']) ?></p>
+            <?php if ($draftCount > 0): ?><p class="muted">Черновик: заполнено <?= (int) $draftCount ?> поз. (автосохранение)</p><?php endif; ?>
             <a class="btn btn--primary" href="<?= v2_url('shift/' . (int) $current['id'] . '/close') ?>">Перейти к закрытию <?= icon_v2('arrow-right') ?></a>
         </div>
         <div class="card v2-stat-card">
@@ -59,5 +62,28 @@
                 <div class="v2-money-row"><span>Прибыль</span><strong class="v2-green"><?= h(money_v2((int) $last['total_profit_kop'])) ?></strong></div>
             </div>
         <?php endif; ?>
+    </section>
+<?php endif; ?>
+
+
+<?php if ($recent !== []): ?>
+    <section class="card">
+        <div class="v2-list-head"><span class="v2-kicker">Недавние</span><a class="muted" href="<?= v2_url('shifts') ?>">Вся история →</a></div>
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Смена</th><th>Дата</th><th class="num">Выручка</th><th class="num">Прибыль</th><th></th></tr></thead>
+                <tbody>
+                <?php foreach ($recent as $r): ?>
+                    <tr>
+                        <td><strong>№<?= (int) $r['id'] ?></strong></td>
+                        <td><?= h(date('d.m.Y H:i', strtotime((string) ($r['closed_at'] ?: $r['opened_at'])))) ?></td>
+                        <td class="num"><?= h(money_v2((int) $r['total_revenue_kop'])) ?></td>
+                        <td class="num"><strong><?= h(money_v2((int) $r['total_profit_kop'])) ?></strong></td>
+                        <td><a class="btn btn--ghost btn--sm" href="<?= v2_url('shift/' . (int) $r['id']) ?>">Открыть</a></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
     </section>
 <?php endif; ?>

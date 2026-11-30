@@ -41,6 +41,10 @@ try {
         $controller->openShift();
         return;
     }
+    if (preg_match('#^/shift/(\d+)/draft$#', $path, $m) && $method === 'POST') {
+        $controller->draft($m[1]);
+        return;
+    }
     if (preg_match('#^/shift/(\d+)/close$#', $path, $m)) {
         $method === 'POST' ? $controller->closeSave($m[1]) : $controller->closeForm($m[1]);
         return;
@@ -51,6 +55,26 @@ try {
     }
     if (preg_match('#^/shift/(\d+)/cancel-edit$#', $path, $m)) {
         $controller->cancelEdit($m[1]);
+        return;
+    }
+    if (preg_match('#^/shift/(\d+)$#', $path, $m)) {
+        $controller->view($m[1]);
+        return;
+    }
+    if ($path === '/api/lock') {
+        $controller->apiLock();
+        return;
+    }
+    if ($path === '/api/heartbeat' && $method === 'POST') {
+        $controller->apiHeartbeat();
+        return;
+    }
+    if ($path === '/unlock' && $method === 'POST') {
+        $controller->unlock();
+        return;
+    }
+    if ($path === '/analytics/csv') {
+        $controller->analyticsCsv();
         return;
     }
     if ($path === '/products') {

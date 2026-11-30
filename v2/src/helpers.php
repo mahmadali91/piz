@@ -117,14 +117,39 @@ function lock_active(): ?array
     }
 }
 
-function acquire_edit_lock(int $shiftId, int $adminId): void
+function lock_message(): string
 {
-    $expires = date('Y-m-d H:i:s', time() + 900);
+    return 'В данный момент администратор корректирует отчетность. Пожалуйста, подождите несколько минут.';
+}
+
+function acquire_edit_lock(int $shiftId, array $admin): void
+{
+    $lock = lock_active();
+    if ($lock && (int) $lock['admin_id'] !== (int) $admin['id']) {
+        throw new RuntimeException('Отчётность уже правит ' . ($lock['admin_name'] ?: 'другой администратор') . '. Дождитесь завершения.');
+    }
+    $expires = date('Y-m-d H:i:s', time() + 300);
     PIZ\V2\Database::query(
-        'INSERT INTO ' . V2_DB_PREFIX . 'locks (id, shift_id, admin_id, expires_at, created_at) VALUES (1, ?, ?, ?, ?)
-         ON DUPLICATE KEY UPDATE shift_id = VALUES(shift_id), admin_id = VALUES(admin_id), expires_at = VALUES(expires_at), created_at = VALUES(created_at)',
-        [$shiftId, $adminId, $expires, now_v2()]
+        'INSERT INTO ' . V2_DB_PREFIX . 'locks (id, shift_id, admin_id, admin_name, expires_at, created_at) VALUES (1, ?, ?, ?, ?, ?)
+         ON DUPLICATE KEY UPDATE shift_id = VALUES(shift_id), admin_id = VALUES(admin_id), admin_name = VALUES(admin_name), expires_at = VALUES(expires_at), created_at = VALUES(created_at)',
+        [$shiftId, (int) $admin['id'], (string) $admin['name'], $expires, now_v2()]
     );
+}
+
+function lock_heartbeat(int $adminId): bool
+{
+    $lock = lock_active();
+    if (!$lock || (int) $lock['admin_id'] !== $adminId) {
+        return false;
+    }
+    PIZ\V2\Database::query('UPDATE ' . V2_DB_PREFIX . 'locks SET expires_at = ? WHERE id = 1', [date('Y-m-d H:i:s', time() + 300)]);
+    return true;
+}
+
+function lock_holds(int $adminId, int $shiftId): bool
+{
+    $lock = lock_active();
+    return $lock !== null && (int) $lock['admin_id'] === $adminId && (int) $lock['shift_id'] === $shiftId;
 }
 
 function release_edit_lock(): void

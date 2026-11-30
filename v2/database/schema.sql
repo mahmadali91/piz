@@ -56,6 +56,10 @@ CREATE TABLE IF NOT EXISTS v2_shifts (
   total_expense_kop BIGINT NOT NULL DEFAULT 0,
   total_profit_kop BIGINT NOT NULL DEFAULT 0,
   total_sold INT NOT NULL DEFAULT 0,
+  draft_json TEXT NULL,
+  draft_at DATETIME NULL,
+  edited_by INT UNSIGNED NULL,
+  edited_at DATETIME NULL,
   PRIMARY KEY (id),
   UNIQUE KEY uq_v2_shifts_number (number),
   KEY idx_v2_shifts_status (status, opened_at)
@@ -89,6 +93,7 @@ CREATE TABLE IF NOT EXISTS v2_locks (
   id TINYINT UNSIGNED NOT NULL DEFAULT 1,
   shift_id INT UNSIGNED NOT NULL,
   admin_id INT UNSIGNED NOT NULL,
+  admin_name VARCHAR(120) NULL,
   expires_at DATETIME NOT NULL,
   created_at DATETIME NOT NULL,
   PRIMARY KEY (id)
