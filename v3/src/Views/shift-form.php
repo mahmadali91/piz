@@ -23,13 +23,18 @@ $cell = static function (array $item, string $key, array $values, bool $editing)
     $v = $item[$map[$key]] ?? '';
     return ($key === 'income' || $key === 'expense') && (int) $v === 0 ? '' : (string) $v;
 };
+$tabs = [
+    'income' => ['Приход', 'truck', 'Шаг 1. Впишите, сколько товара ПРИВЕЗЛИ за смену (поставки, дозаказ). Если ничего не привозили — оставьте пустым.'],
+    'expense' => ['Расход', 'circle-minus', 'Шаг 2. Впишите, сколько СПИСАЛИ: брак, порча, на себя. Только не продажи — они посчитаются сами. Укажите причину.'],
+    'stock' => ['Остатки и продажи', 'box', 'Шаг 3. Пересчитайте, сколько товара ФАКТИЧЕСКИ осталось. «Должно быть» = было + приход − расход. Продано = должно быть − осталось.'],
+];
 ?>
 <div class="v3-page-head">
     <div>
         <span class="v3-kicker"><?= $editing ? 'Корректировка отчётности' : 'Закрытие смены' ?></span>
         <h2><?= $editing ? 'Правка смены №' : 'Смена №' ?><?= (int) $shift['number'] ?></h2>
         <p>Открыта <?= h(date('d.m.Y H:i', strtotime((string) $shift['opened_at']))) ?>.
-            <?= $editing ? 'После сохранения все последующие смены будут пересчитаны автоматически.' : 'Заполните приход, расход и фактический остаток — продажи посчитаются сами.' ?></p>
+            <?= $editing ? 'После сохранения все следующие смены пересчитаются автоматически: остаток этой смены станет «было» следующей.' : 'Пройдите три вкладки по порядку: Приход → Расход → Остатки. Продажи программа посчитает сама.' ?></p>
     </div>
     <?php if ($editing): ?>
         <form method="post" action="<?= v3_url('shift/' . (int) $shift['id'] . '/cancel-edit') ?>"><?= csrf_field() ?><button class="btn btn--ghost" type="submit"><?= icon_v3('close') ?> Выйти без сохранения</button></form>
@@ -38,7 +43,7 @@ $cell = static function (array $item, string $key, array $values, bool $editing)
 
 <div class="alert alert--warn v3-lock-banner" data-lock-banner <?= $locked ? '' : 'hidden' ?>><?= icon_v3('alert') ?> <span><?= h(\PIZ\V3\LockService::MESSAGE) ?></span></div>
 <?php if ($editing): ?>
-    <div class="alert alert--warn" data-edit-banner><?= icon_v3('shield') ?> Режим правки: продавцы временно не могут закрывать смену. Блокировка продлевается, пока эта страница открыта.</div>
+    <div class="alert alert--warn"><?= icon_v3('shield') ?> Режим правки: продавцы временно не могут закрывать смену. Блокировка держится, пока эта страница открыта (до 5 минут без активности).</div>
 <?php endif; ?>
 <?php if ($errors): ?>
     <div class="alert alert--error v3-errors" role="alert">
@@ -57,72 +62,96 @@ $cell = static function (array $item, string $key, array $values, bool $editing)
       data-initial-locked="<?= $locked ? '1' : '0' ?>">
     <?= csrf_field() ?>
 
-    <div class="v3-toolbar card">
-        <div class="v3-progress">
-            <div class="v3-progress__text"><strong data-counted>0</strong> из <?= count($items) ?> остатков посчитано</div>
-            <div class="v3-progress__bar"><span data-progress-bar></span></div>
-        </div>
-        <div class="v3-toolbar__search"><?= icon_v3('search') ?><input class="input" type="search" placeholder="Найти товар" data-search autocomplete="off"></div>
-        <div class="v3-chips" role="group" aria-label="Фильтр">
-            <button type="button" class="v3-chip is-active" data-filter="all">Все</button>
-            <button type="button" class="v3-chip" data-filter="unset">Не посчитаны <b data-count-unset>0</b></button>
-            <button type="button" class="v3-chip" data-filter="moved">С движением <b data-count-moved>0</b></button>
-            <button type="button" class="v3-chip" data-filter="bad">Ошибки <b data-count-bad>0</b></button>
-        </div>
-        <?php if (!$editing): ?>
-            <button type="button" class="btn btn--ghost btn--sm" data-fill-unset title="Пустые остатки считаются ожидаемыми: продаж по этим товарам нет"><?= icon_v3('check') ?> Пустые = без продаж</button>
-        <?php endif; ?>
-        <span class="v3-draft muted" data-draft-status><?= $editing ? '' : 'Черновик сохраняется автоматически' ?></span>
-    </div>
-
     <div class="card v3-form-card">
-        <div class="v3-table-wrap">
-            <table class="table v3-table v3-count-table">
-                <thead>
-                <tr>
-                    <th>Товар</th>
-                    <th class="num">Было</th>
-                    <th class="num">Приход</th>
-                    <th class="num">Расход</th>
-                    <th class="num">Текущий остаток</th>
-                    <th class="num">Продано</th>
-                </tr>
-                </thead>
-                <?php foreach ($groups as $category => $rows): ?>
-                    <tbody data-group>
-                    <tr class="v3-cat-row"><th colspan="6"><?= h($category) ?> <span class="muted">· <?= count($rows) ?></span></th></tr>
-                    <?php foreach ($rows as $item):
-                        $pid = (int) $item['product_id'];
-                        $income = $cell($item, 'income', $values, $editing);
-                        $expense = $cell($item, 'expense', $values, $editing);
-                        $closing = $cell($item, 'closing', $values, $editing);
-                        $comment = $cell($item, 'comment', $values, $editing);
-                        $unitLabel = (string) $item['unit'];
-                        ?>
-                        <tr class="v3-row" data-row
-                            data-name="<?= h(mb_strtolower((string) $item['name'] . ' ' . (string) ($item['sku'] ?? ''))) ?>"
-                            data-opening="<?= (int) $item['opening_qty'] ?>"
-                            data-sale="<?= (int) $item['sale_price_kop'] ?>"
-                            data-cost="<?= (int) $item['cost_price_kop'] ?>"
-                            data-title="<?= h($item['name']) ?>">
-                            <td class="v3-name">
-                                <?php if (!empty($item['photo'])): ?><img class="v3-thumb" src="<?= h(photo_url($item['photo'])) ?>" alt="" loading="lazy" width="36" height="36"><?php endif; ?>
-                                <span><strong><?= h($item['name']) ?></strong><small class="v3-sub"><?= h($item['sku'] ?: '') ?><?= $item['sku'] ? ' · ' : '' ?><?= h($unitLabel) ?><?= (int) $item['product_active'] === 1 ? '' : ' · архив' ?></small></span>
-                            </td>
-                            <td class="num v3-opening" data-label="Было"><?= (int) $item['opening_qty'] ?></td>
-                            <td class="num" data-label="Приход"><input class="input v3-qty" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" name="item[<?= $pid ?>][income]" value="<?= h($income) ?>" placeholder="0" data-f="income"></td>
-                            <td class="num v3-expense-cell" data-label="Расход">
-                                <input class="input v3-qty" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" name="item[<?= $pid ?>][expense]" value="<?= h($expense) ?>" placeholder="0" data-f="expense">
-                                <input class="input v3-comment" type="text" maxlength="255" name="item[<?= $pid ?>][comment]" value="<?= h($comment) ?>" placeholder="Причина: брак, порча…" data-f="comment" <?= ($expense !== '' && (int) $expense > 0) || $comment !== '' ? '' : 'hidden' ?>>
-                            </td>
-                            <td class="num" data-label="Остаток"><input class="input v3-qty v3-closing" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" name="item[<?= $pid ?>][closing]" value="<?= h($closing) ?>" placeholder="<?= (int) $item['opening_qty'] ?>" data-f="closing"></td>
-                            <td class="num v3-sold-cell" data-label="Продано"><strong data-sold>0</strong><small class="v3-sub" data-money></small></td>
-                        </tr>
-                    <?php endforeach; ?>
-                    </tbody>
-                <?php endforeach; ?>
-            </table>
+        <div class="v3-tabs" role="tablist">
+            <?php $n = 0; foreach ($tabs as $key => [$title, $icon]): $n++; ?>
+                <button type="button" role="tab" class="v3-tab <?= $n === 1 ? 'is-active' : '' ?>" data-tab="<?= $key ?>">
+                    <span class="v3-tab__num"><?= $n ?></span> <?= icon_v3($icon) ?> <?= h($title) ?> <b class="v3-tab__badge" data-badge="<?= $key ?>"></b>
+                </button>
+            <?php endforeach; ?>
         </div>
+
+        <div class="v3-tab-tools">
+            <div class="v3-toolbar__search"><?= icon_v3('search') ?><input class="input" type="search" placeholder="Найти товар" data-search autocomplete="off"></div>
+            <span class="v3-draft muted" data-draft-status><?= $editing ? '' : 'Черновик сохраняется автоматически' ?></span>
+        </div>
+
+        <?php foreach ($tabs as $key => [$title, $icon, $hint]): ?>
+            <div class="v3-panel" data-panel="<?= $key ?>" <?= $key !== 'income' ? 'hidden' : '' ?>>
+                <p class="v3-hint"><?= h($hint) ?></p>
+                <?php if ($key === 'stock' && !$editing): ?>
+                    <div class="v3-stock-tools">
+                        <div class="v3-chips" role="group" aria-label="Фильтр">
+                            <button type="button" class="v3-chip is-active" data-filter="all">Все</button>
+                            <button type="button" class="v3-chip" data-filter="unset">Не посчитаны <b data-count-unset>0</b></button>
+                            <button type="button" class="v3-chip" data-filter="bad">Ошибки <b data-count-bad>0</b></button>
+                        </div>
+                        <button type="button" class="btn btn--ghost btn--sm" data-fill-unset title="Пустые остатки станут равны «должно быть»: продаж по этим товарам нет"><?= icon_v3('check') ?> Пустые = ничего не продано</button>
+                    </div>
+                <?php endif; ?>
+                <div class="v3-table-wrap">
+                    <table class="table v3-table">
+                        <thead>
+                        <?php if ($key === 'income'): ?>
+                            <tr><th>Товар</th><th class="num">Было на начало</th><th class="num">Привезли</th></tr>
+                        <?php elseif ($key === 'expense'): ?>
+                            <tr><th>Товар</th><th class="num">Было + привезли</th><th class="num">Списали</th><th>Причина списания</th></tr>
+                        <?php else: ?>
+                            <tr><th>Товар</th><th class="num">Должно быть</th><th class="num">Осталось по факту</th><th class="num">Продано</th></tr>
+                        <?php endif; ?>
+                        </thead>
+                        <?php foreach ($groups as $category => $rows): ?>
+                            <tbody data-group>
+                            <tr class="v3-cat-row"><th colspan="4"><?= h($category) ?> <span class="muted">· <?= count($rows) ?></span></th></tr>
+                            <?php foreach ($rows as $item):
+                                $pid = (int) $item['product_id'];
+                                $income = $cell($item, 'income', $values, $editing);
+                                $expense = $cell($item, 'expense', $values, $editing);
+                                $closing = $cell($item, 'closing', $values, $editing);
+                                $comment = $cell($item, 'comment', $values, $editing);
+                                ?>
+                                <tr class="v3-row" data-row data-pid="<?= $pid ?>"
+                                    data-name="<?= h(mb_strtolower((string) $item['name'] . ' ' . (string) ($item['sku'] ?? ''))) ?>"
+                                    data-opening="<?= (int) $item['opening_qty'] ?>"
+                                    data-sale="<?= (int) $item['sale_price_kop'] ?>"
+                                    data-cost="<?= (int) $item['cost_price_kop'] ?>"
+                                    data-title="<?= h($item['name']) ?>">
+                                    <td class="v3-name">
+                                        <?php if (!empty($item['photo'])): ?><img class="v3-thumb" src="<?= h(photo_url($item['photo'])) ?>" alt="" loading="lazy" width="36" height="36"><?php endif; ?>
+                                        <span><strong><?= h($item['name']) ?></strong><small class="v3-sub"><?= h((string) $item['unit']) ?><?= (int) $item['product_active'] === 1 ? '' : ' · архив' ?></small></span>
+                                    </td>
+                                    <?php if ($key === 'income'): ?>
+                                        <td class="num v3-muted"><?= (int) $item['opening_qty'] ?></td>
+                                        <td class="num"><input class="input v3-qty" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" name="item[<?= $pid ?>][income]" value="<?= h($income) ?>" placeholder="0" data-f="income"></td>
+                                    <?php elseif ($key === 'expense'): ?>
+                                        <td class="num v3-muted" data-show="have">0</td>
+                                        <td class="num"><input class="input v3-qty" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" name="item[<?= $pid ?>][expense]" value="<?= h($expense) ?>" placeholder="0" data-f="expense"></td>
+                                        <td><input class="input v3-comment" type="text" maxlength="255" name="item[<?= $pid ?>][comment]" value="<?= h($comment) ?>" placeholder="брак, порча, на себя…" data-f="comment"></td>
+                                    <?php else: ?>
+                                        <td class="num"><strong data-show="expected">0</strong><small class="v3-sub" data-show="breakdown"></small></td>
+                                        <td class="num"><input class="input v3-qty v3-closing" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" name="item[<?= $pid ?>][closing]" value="<?= h($closing) ?>" placeholder="—" data-f="closing"></td>
+                                        <td class="num v3-sold-cell"><strong data-show="sold">0</strong><small class="v3-sub" data-show="money"></small></td>
+                                    <?php endif; ?>
+                                </tr>
+                            <?php endforeach; ?>
+                            </tbody>
+                        <?php endforeach; ?>
+                    </table>
+                </div>
+                <div class="v3-panel-foot">
+                    <?php if ($key === 'income'): ?>
+                        <span class="muted">Привезли всего: <b data-total="income">0</b> ед. · позиций: <b data-total="income-pos">0</b></span>
+                        <button type="button" class="btn btn--primary" data-go="expense">Далее: Расход →</button>
+                    <?php elseif ($key === 'expense'): ?>
+                        <span class="muted">Списали всего: <b data-total="expense">0</b> ед. · позиций: <b data-total="expense-pos">0</b></span>
+                        <button type="button" class="btn btn--primary" data-go="stock">Далее: Остатки →</button>
+                    <?php else: ?>
+                        <span class="muted">Посчитано остатков: <b data-counted>0</b> из <?= count($items) ?></span>
+                        <button type="button" class="btn btn--ghost" data-go="income">← К приходу</button>
+                    <?php endif; ?>
+                </div>
+            </div>
+        <?php endforeach; ?>
     </div>
 
     <div class="v3-summary" data-summary>
@@ -137,7 +166,7 @@ $cell = static function (array $item, string $key, array $values, bool $editing)
             <?php if ($editing): ?>
                 <label class="checkbox v3-reprice" title="Пересчитать выручку и себестоимость этой смены по ценам из каталога"><input type="checkbox" name="reprice" value="1"> Цены из каталога</label>
             <?php endif; ?>
-            <button class="btn btn--primary" type="button" data-open-confirm><?= icon_v3('check') ?> <?= $editing ? 'Проверить и сохранить' : 'Проверить и закрыть' ?></button>
+            <button class="btn btn--primary" type="button" data-open-confirm><?= icon_v3('check') ?> <?= $editing ? 'Проверить и сохранить' : 'Проверить и закрыть смену' ?></button>
         </div>
     </div>
 

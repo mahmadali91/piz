@@ -5,93 +5,123 @@
 
     var editing = form.dataset.editing === '1';
     var token = form.dataset.token;
-    var rows = Array.prototype.slice.call(form.querySelectorAll('[data-row]'));
+    var $ = function (sel) { return form.querySelector(sel); };
+    var $$ = function (sel) { return Array.prototype.slice.call(form.querySelectorAll(sel)); };
     var money = function (kop) {
         return (kop / 100).toLocaleString('ru-RU', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' ₽';
     };
-    var $ = function (sel) { return form.querySelector(sel); };
     var num = function (value) { var s = String(value).trim(); return s === '' ? null : parseInt(s, 10); };
 
+    // Модель: по одной записи на товар; поля лежат в разных вкладках.
+    var products = {};
+    $$('[data-panel="stock"] [data-row]').forEach(function (r) {
+        var pid = r.dataset.pid;
+        products[pid] = {
+            pid: pid, title: r.dataset.title,
+            opening: parseInt(r.dataset.opening, 10) || 0,
+            sale: parseInt(r.dataset.sale, 10) || 0,
+            cost: parseInt(r.dataset.cost, 10) || 0,
+            income: form.querySelector('[name="item[' + pid + '][income]"]'),
+            expense: form.querySelector('[name="item[' + pid + '][expense]"]'),
+            comment: form.querySelector('[name="item[' + pid + '][comment]"]'),
+            closing: form.querySelector('[name="item[' + pid + '][closing]"]'),
+            rows: $$('[data-row][data-pid="' + pid + '"]'),
+            stockRow: r
+        };
+    });
+    var list = Object.keys(products).map(function (k) { return products[k]; });
     var state = {filter: 'all', query: '', locked: form.dataset.initialLocked === '1', lostLock: false, submitting: false};
 
-    // ── расчёт одной строки ──
-    function calc(row) {
-        var opening = parseInt(row.dataset.opening, 10) || 0;
-        var income = num(row.querySelector('[data-f=income]').value) || 0;
-        var expense = num(row.querySelector('[data-f=expense]').value) || 0;
-        var closingInput = row.querySelector('[data-f=closing]');
-        var raw = num(closingInput.value);
-        var expected = opening + income - expense;
+    function calc(p) {
+        var income = num(p.income.value) || 0;
+        var expense = num(p.expense.value) || 0;
+        var expected = p.opening + income - expense;
+        var raw = num(p.closing.value);
         var isSet = raw !== null;
         var closing = isSet ? raw : expected;
-        var sold = opening + income - expense - closing;
-        var sale = parseInt(row.dataset.sale, 10) || 0;
-        var cost = parseInt(row.dataset.cost, 10) || 0;
+        var sold = expected - closing;
         return {
-            opening: opening, income: income, expense: expense, closing: closing, expected: expected,
-            isSet: isSet, sold: sold, revenue: sold * sale, cost: sold * cost, expenseCost: expense * cost,
-            comment: row.querySelector('[data-f=comment]').value.trim()
+            income: income, expense: expense, expected: expected, isSet: isSet, closing: closing, sold: sold,
+            revenue: sold * p.sale, cost: sold * p.cost, expenseCost: expense * p.cost,
+            comment: p.comment.value.trim()
         };
+    }
+    function show(row, name, text) {
+        var el = row.querySelector('[data-show="' + name + '"]');
+        if (el) el.textContent = text;
     }
 
     function render() {
         var sum = {sold: 0, revenue: 0, cost: 0, expense: 0};
-        var counted = 0, unset = 0, moved = 0, bad = 0;
-        rows.forEach(function (row) {
-            var c = calc(row);
-            row._calc = c;
-            var closingInput = row.querySelector('[data-f=closing]');
-            closingInput.placeholder = String(c.expected);
-            var commentInput = row.querySelector('[data-f=comment]');
-            if (c.expense > 0) { commentInput.hidden = false; }
-            else if (commentInput.value === '') { commentInput.hidden = true; }
-            row.querySelector('[data-sold]').textContent = String(c.sold);
-            row.querySelector('[data-money]').textContent = c.sold > 0 ? money(c.revenue) : '';
-            var isBad = c.sold < 0;
-            var isMoved = c.income > 0 || c.expense > 0 || c.sold !== 0;
-            row.classList.toggle('is-bad', isBad);
-            row.classList.toggle('is-unset', !c.isSet);
-            row.classList.toggle('is-moved', isMoved);
-            if (c.isSet) counted++; else unset++;
-            if (isMoved) moved++;
-            if (isBad) bad++;
-            if (!isBad) { sum.sold += c.sold; sum.revenue += c.revenue; sum.cost += c.cost; sum.expense += c.expenseCost; }
+        var tot = {income: 0, incomePos: 0, expense: 0, expensePos: 0, counted: 0, unset: 0, bad: 0};
+        list.forEach(function (p) {
+            var c = p.c = calc(p);
+            tot.income += c.income; if (c.income > 0) tot.incomePos++;
+            tot.expense += c.expense; if (c.expense > 0) tot.expensePos++;
+            if (c.isSet) tot.counted++; else tot.unset++;
+            var bad = c.sold < 0;
+            if (bad) tot.bad++;
+            p.closing.placeholder = String(c.expected);
+            p.rows.forEach(function (row) {
+                show(row, 'have', String(p.opening + c.income));
+                show(row, 'expected', String(c.expected));
+                show(row, 'breakdown', p.opening + ' + ' + c.income + ' − ' + c.expense);
+                show(row, 'sold', String(c.sold));
+                show(row, 'money', c.sold > 0 ? money(c.revenue) : '');
+                row.classList.toggle('is-bad', bad);
+                row.classList.toggle('is-unset', !c.isSet);
+                row.classList.toggle('is-moved', c.income > 0 || c.expense > 0 || c.sold !== 0);
+            });
+            if (!bad) { sum.sold += c.sold; sum.revenue += c.revenue; sum.cost += c.cost; sum.expense += c.expenseCost; }
         });
-        $('[data-counted]').textContent = String(counted);
-        $('[data-progress-bar]').style.width = (rows.length ? Math.round(counted / rows.length * 100) : 0) + '%';
-        $('[data-count-unset]').textContent = String(unset);
-        $('[data-count-moved]').textContent = String(moved);
-        $('[data-count-bad]').textContent = String(bad);
+        $('[data-total="income"]').textContent = tot.income;
+        $('[data-total="income-pos"]').textContent = tot.incomePos;
+        $('[data-total="expense"]').textContent = tot.expense;
+        $('[data-total="expense-pos"]').textContent = tot.expensePos;
+        $('[data-counted]').textContent = tot.counted;
+        var ub = $('[data-count-unset]'); if (ub) ub.textContent = tot.unset;
+        var bb = $('[data-count-bad]'); if (bb) bb.textContent = tot.bad;
+        $('[data-badge="income"]').textContent = tot.incomePos ? tot.incomePos : '';
+        $('[data-badge="expense"]').textContent = tot.expensePos ? tot.expensePos : '';
+        $('[data-badge="stock"]').textContent = tot.counted + '/' + list.length;
         $('[data-sum-sold]').textContent = sum.sold + ' шт';
         $('[data-sum-revenue]').textContent = money(sum.revenue);
         $('[data-sum-cost]').textContent = money(sum.cost);
         $('[data-sum-expense]').textContent = money(sum.expense);
         $('[data-sum-profit]').textContent = money(sum.revenue - sum.cost - sum.expense);
         applyFilter();
-        return {counted: counted, unset: unset, bad: bad};
     }
 
     function applyFilter() {
-        rows.forEach(function (row) {
+        $$('[data-row]').forEach(function (row) {
             var show = true;
             if (state.query && row.dataset.name.indexOf(state.query) === -1) show = false;
-            if (state.filter === 'unset' && !row.classList.contains('is-unset')) show = false;
-            if (state.filter === 'moved' && !row.classList.contains('is-moved')) show = false;
-            if (state.filter === 'bad' && !row.classList.contains('is-bad')) show = false;
+            if (show && row.closest('[data-panel="stock"]')) {
+                if (state.filter === 'unset' && !row.classList.contains('is-unset')) show = false;
+                if (state.filter === 'bad' && !row.classList.contains('is-bad')) show = false;
+            }
             row.hidden = !show;
         });
-        form.querySelectorAll('[data-group]').forEach(function (g) {
-            g.hidden = !g.querySelector('[data-row]:not([hidden])');
-        });
+        $$('[data-group]').forEach(function (g) { g.hidden = !g.querySelector('[data-row]:not([hidden])'); });
     }
 
-    // ── ввод: только цифры, выделение при фокусе, навигация стрелками/Enter ──
+    // ── вкладки ──
+    function goTab(key) {
+        $$('[data-tab]').forEach(function (t) { t.classList.toggle('is-active', t.dataset.tab === key); });
+        $$('[data-panel]').forEach(function (p) { p.hidden = p.dataset.panel !== key; });
+        window.scrollTo({top: form.offsetTop - 70, behavior: 'smooth'});
+    }
+    $$('[data-tab]').forEach(function (t) { t.addEventListener('click', function () { goTab(t.dataset.tab); }); });
+    $$('[data-go]').forEach(function (b) { b.addEventListener('click', function () { goTab(b.dataset.go); }); });
+
+    // ── ввод ──
     form.addEventListener('input', function (e) {
         var t = e.target;
         if (t.matches('.v3-qty')) {
             var cleaned = t.value.replace(/\D+/g, '').slice(0, 9);
             if (cleaned !== t.value) t.value = cleaned;
         }
+        if (t.matches('[data-search]')) return;
         render();
         scheduleDraft();
     });
@@ -101,69 +131,49 @@
     form.addEventListener('keydown', function (e) {
         var t = e.target;
         if (!t.matches('.v3-qty, .v3-comment')) return;
-        var dir = 0;
-        if (e.key === 'Enter' || e.key === 'ArrowDown') dir = 1;
-        if (e.key === 'ArrowUp') dir = -1;
+        var dir = (e.key === 'Enter' || e.key === 'ArrowDown') ? 1 : (e.key === 'ArrowUp' ? -1 : 0);
         if (!dir) return;
         e.preventDefault();
-        var field = t.dataset.f;
-        var visible = rows.filter(function (r) { return !r.hidden; });
-        var idx = visible.indexOf(t.closest('[data-row]'));
-        var next = visible[idx + dir];
-        if (next) {
-            var target = next.querySelector('[data-f=' + field + ']');
-            if (target && !target.hidden) target.focus();
-        }
+        var panel = t.closest('[data-panel]');
+        var rows = Array.prototype.slice.call(panel.querySelectorAll('[data-row]')).filter(function (r) { return !r.hidden; });
+        var next = rows[rows.indexOf(t.closest('[data-row]')) + dir];
+        if (next) { var target = next.querySelector('[data-f="' + t.dataset.f + '"]'); if (target) target.focus(); }
     });
 
-    // ── фильтры и поиск ──
-    form.querySelectorAll('[data-filter]').forEach(function (btn) {
+    var search = $('[data-search]');
+    search.addEventListener('input', function () { state.query = search.value.trim().toLowerCase(); applyFilter(); });
+    search.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+    $$('[data-filter]').forEach(function (btn) {
         btn.addEventListener('click', function () {
             state.filter = btn.dataset.filter;
-            form.querySelectorAll('[data-filter]').forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+            $$('[data-filter]').forEach(function (b) { b.classList.toggle('is-active', b === btn); });
             applyFilter();
         });
     });
-    var search = $('[data-search]');
-    search.addEventListener('input', function (e) { e.stopPropagation(); state.query = search.value.trim().toLowerCase(); applyFilter(); });
-
     var fillBtn = $('[data-fill-unset]');
     if (fillBtn) {
         fillBtn.addEventListener('click', function () {
-            rows.forEach(function (row) {
-                var input = row.querySelector('[data-f=closing]');
-                if (input.value.trim() === '') input.value = String(calc(row).expected);
-            });
-            render();
-            scheduleDraft();
+            list.forEach(function (p) { if (p.closing.value.trim() === '') p.closing.value = String(calc(p).expected); });
+            render(); scheduleDraft();
         });
     }
 
     // ── черновик ──
     var draftTimer = null;
     var draftStatus = $('[data-draft-status]');
-    function collect() {
-        var out = {};
-        rows.forEach(function (row) {
-            var pid = row.querySelector('[data-f=income]').name.match(/item\[(\d+)\]/)[1];
-            out[pid] = {
-                income: row.querySelector('[data-f=income]').value,
-                expense: row.querySelector('[data-f=expense]').value,
-                closing: row.querySelector('[data-f=closing]').value,
-                comment: row.querySelector('[data-f=comment]').value
-            };
-        });
-        return out;
-    }
     function scheduleDraft() {
         if (editing) return;
         clearTimeout(draftTimer);
         draftStatus.textContent = 'Сохранение…';
         draftTimer = setTimeout(function () {
+            var out = {};
+            list.forEach(function (p) {
+                out[p.pid] = {income: p.income.value, expense: p.expense.value, closing: p.closing.value, comment: p.comment.value};
+            });
             fetch(form.dataset.draftUrl, {
                 method: 'POST', credentials: 'same-origin',
                 headers: {'Content-Type': 'application/json', 'X-CSRF-Token': token, 'Accept': 'application/json'},
-                body: JSON.stringify({item: collect()})
+                body: JSON.stringify({item: out})
             }).then(function (r) { return r.json(); }).then(function (d) {
                 draftStatus.textContent = d.ok ? 'Черновик сохранён ' + d.saved_at : 'Черновик не сохранён';
             }).catch(function () { draftStatus.textContent = 'Нет связи — черновик не сохранён'; });
@@ -172,7 +182,7 @@
 
     // ── блокировка ──
     var banner = $('[data-lock-banner]');
-    var submitButtons = form.querySelectorAll('[data-open-confirm], [data-confirm-submit]');
+    var submitButtons = $$('[data-open-confirm], [data-confirm-submit]');
     function syncLock() {
         var blocked = (!editing && state.locked) || (editing && state.lostLock);
         banner.hidden = !blocked;
@@ -184,23 +194,17 @@
     function pollLock() {
         fetch(form.dataset.lockUrl, {credentials: 'same-origin', headers: {'Accept': 'application/json'}})
             .then(function (r) { return r.json(); })
-            .then(function (d) { state.locked = !!d.locked; syncLock(); })
-            .catch(function () {});
+            .then(function (d) { state.locked = !!d.locked; syncLock(); }).catch(function () {});
     }
     function heartbeat() {
-        fetch(form.dataset.heartbeatUrl, {
-            method: 'POST', credentials: 'same-origin',
-            headers: {'X-CSRF-Token': token, 'Accept': 'application/json'}
-        }).then(function (r) { return r.json(); }).then(function (d) {
-            state.lostLock = !d.ok; syncLock();
-        }).catch(function () {});
+        fetch(form.dataset.heartbeatUrl, {method: 'POST', credentials: 'same-origin', headers: {'X-CSRF-Token': token, 'Accept': 'application/json'}})
+            .then(function (r) { return r.json(); }).then(function (d) { state.lostLock = !d.ok; syncLock(); }).catch(function () {});
     }
     if (editing) {
         setInterval(heartbeat, 30000);
         window.addEventListener('pagehide', function () {
             if (state.submitting || !navigator.sendBeacon) return;
-            var fd = new FormData();
-            fd.append('_token', token);
+            var fd = new FormData(); fd.append('_token', token);
             navigator.sendBeacon(form.dataset.cancelUrl, fd);
         });
     } else {
@@ -212,30 +216,29 @@
     var body = $('[data-confirm-body]');
     function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
     $('[data-open-confirm]').addEventListener('click', function () {
-        var stats = render();
+        render();
         var html = '';
-        var bad = rows.filter(function (r) { return r._calc.sold < 0; });
-        var noReason = rows.filter(function (r) { return r._calc.expense > 0 && r._calc.comment === ''; });
-        var unsetRows = rows.filter(function (r) { return !r._calc.isSet; });
+        var bad = list.filter(function (p) { return p.c.sold < 0; });
+        var noReason = list.filter(function (p) { return p.c.expense > 0 && p.c.comment === ''; });
+        var unset = list.filter(function (p) { return !p.c.isSet; });
+        var submit = dialog.querySelector('[data-confirm-submit]');
         if (bad.length) {
-            html += '<p class="v3-dlg-bad"><strong>Есть отрицательные продажи — исправьте:</strong></p><ul>' +
-                bad.map(function (r) {
-                    var c = r._calc;
-                    return '<li><a href="#" data-jump="' + rows.indexOf(r) + '">' + esc(r.dataset.title) + '</a>: было ' + c.opening +
-                        ' + приход ' + c.income + ' − расход ' + c.expense + ' − остаток ' + c.closing + ' = ' + c.sold + '</li>';
+            submit.hidden = true;
+            html += '<p class="v3-dlg-bad"><strong>Продано получается меньше нуля — исправьте остаток, приход или расход:</strong></p><ul>' +
+                bad.map(function (p) {
+                    return '<li><a href="#" data-jump="' + p.pid + '">' + esc(p.title) + '</a>: должно быть ' + p.c.expected + ', а осталось ' + p.c.closing + ' → ' + p.c.sold + '</li>';
                 }).join('') + '</ul>';
-            dialog.querySelector('[data-confirm-submit]').hidden = true;
         } else {
-            dialog.querySelector('[data-confirm-submit]').hidden = false;
+            submit.hidden = false;
             var sold = 0, revenue = 0;
-            rows.forEach(function (r) { sold += r._calc.sold; revenue += r._calc.revenue; });
+            list.forEach(function (p) { sold += p.c.sold; revenue += p.c.revenue; });
             html += '<p>Продано <strong>' + sold + ' шт</strong> на <strong>' + money(revenue) + '</strong>.</p>';
-            if (editing) html += '<p>Все последующие смены будут пересчитаны от новых остатков.</p>';
-            if (unsetRows.length && !editing) {
-                html += '<p class="v3-dlg-warn">Остаток не введён у <strong>' + unsetRows.length + '</strong> товаров — они будут считаться без продаж (остаток = было + приход − расход).</p>';
+            if (editing) html += '<p>Все следующие смены будут пересчитаны от новых остатков.</p>';
+            if (unset.length && !editing) {
+                html += '<p class="v3-dlg-warn">Остаток не введён у <strong>' + unset.length + '</strong> товаров — считаю, что по ним ничего не продано.</p>';
             }
             if (noReason.length) {
-                html += '<p class="v3-dlg-warn">Расход без комментария: ' + noReason.map(function (r) { return esc(r.dataset.title); }).join(', ') + '.</p>';
+                html += '<p class="v3-dlg-warn">Списание без причины: ' + noReason.map(function (p) { return esc(p.title); }).join(', ') + '.</p>';
             }
         }
         body.innerHTML = html;
@@ -247,15 +250,13 @@
         if (!a) return;
         e.preventDefault();
         dialog.close();
-        var row = rows[parseInt(a.dataset.jump, 10)];
-        row.scrollIntoView({block: 'center', behavior: 'smooth'});
-        row.querySelector('[data-f=closing]').focus();
+        goTab('stock');
+        var p = products[a.dataset.jump];
+        p.stockRow.scrollIntoView({block: 'center', behavior: 'smooth'});
+        p.closing.focus();
     });
     $('[data-confirm-cancel]').addEventListener('click', function () { dialog.close(); });
     form.addEventListener('submit', function () { state.submitting = true; });
-
-    // Не отправляем форму случайным Enter в поле поиска.
-    search.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
 
     render();
     syncLock();
