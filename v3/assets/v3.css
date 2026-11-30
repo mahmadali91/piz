@@ -304,3 +304,10 @@
     .v3-cards tr.v3-dim td { color: #9aa5b5; }
     .v3-table-wrap:has(.v3-cards) { overflow: visible; }
 }
+@media (max-width: 800px) {
+    .v3-filter-card { gap: 10px; }
+    .v3-filter-card .field:nth-of-type(-n+2) { flex: 1 1 calc(50% - 6px); min-width: 0; }
+    .v3-analysis-summary { display: grid; grid-template-columns: 1fr 1fr; }
+    .v3-analysis-summary span { display: flex; flex-direction: column; font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; }
+    .v3-analysis-summary strong { margin: 2px 0 0; font-size: 15px; text-transform: none; letter-spacing: 0; }
+}
