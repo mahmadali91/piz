@@ -311,3 +311,17 @@
     .v3-analysis-summary span { display: flex; flex-direction: column; font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; }
     .v3-analysis-summary strong { margin: 2px 0 0; font-size: 15px; text-transform: none; letter-spacing: 0; }
 }
+
+@media (max-width: 800px) {
+    .v3-cards td.v3-card-title { grid-column: 1 / -1; font-size: 16px; }
+    .v3-cards td.v3-card-title::before { display: none; }
+    .v3-products-table tr { position: relative; }
+    .v3-products-table td.v3-check { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; display: grid; place-items: center; z-index: 2; }
+    .v3-products-table td.v3-check input { width: 22px; height: 22px; }
+    .v3-products-table td:first-child:not(.v3-check) { grid-column: 1 / -1; }
+    .v3-products-table td.v3-card-title { padding-right: 40px !important; }
+    .v3-products-table .row-actions { display: flex; gap: 8px; }
+    .v3-products-table .row-actions .icon-btn { width: 44px; height: 44px; }
+    .v3-product-cell { min-width: 0; }
+    .v3-products-table td.v3-actions-cell { justify-content: flex-start; }
+}

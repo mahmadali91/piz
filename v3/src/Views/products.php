@@ -65,8 +65,8 @@ $user = $user ?? null;
         <?php if ($products === []): ?>
             <div class="empty"><?= icon_v3('box') ?><p>Товары не найдены</p><?php if ($canManage): ?><button class="btn btn--soft btn--sm" type="button" data-v3-product-new>Добавить первый товар</button><?php endif; ?></div>
         <?php else: ?>
-            <div class="table-wrap table-wrap--products">
-                <table class="table v3-products-table">
+            <div class="table-wrap v3-table-wrap">
+                <table class="table v3-products-table v3-cards">
                     <thead><tr>
                         <?php if ($canManage): ?><th class="num"><input type="checkbox" data-v3-check-all></th><?php endif; ?>
                         <th>Товар</th><th>Артикул</th><th>Категория</th><th class="num">Закупка</th><th class="num">Цена</th><th class="num">Остаток</th><th>Статус</th><th></th>
@@ -79,15 +79,15 @@ $user = $user ?? null;
                         $editData = ['id' => $pid, 'name' => $p['name'], 'sku' => $p['sku'], 'category' => $p['category'], 'unit' => $p['unit'], 'purchase_price' => v3_kop_input((int) $p['purchase_price_kop']), 'sale_price' => v3_kop_input((int) $p['sale_price_kop']), 'low_stock' => (int) $p['low_stock'], 'photo' => $p['photo'], 'photo_url' => photo_url((string) $p['photo'])];
                     ?>
                         <tr>
-                            <?php if ($canManage): ?><td class="num"><input type="checkbox" value="<?= $pid ?>" data-v3-check-item></td><?php endif; ?>
-                            <td><div class="v3-product-cell"><?php if (!empty($p['photo'])): ?><img src="<?= h(photo_url((string) $p['photo'])) ?>" alt="" width="38" height="38" loading="lazy"><?php else: ?><span class="v3-product-photo"><?= h(mb_strtoupper(mb_substr((string) $p['name'], 0, 1))) ?></span><?php endif; ?><div><strong><?= h($p['name']) ?></strong><small class="v3-sub">мин. <?= (int) $p['low_stock'] ?> <?= h($p['unit']) ?></small></div></div></td>
-                            <td class="muted"><?= h($p['sku'] ?: '—') ?></td>
-                            <td><?= h($p['category']) ?></td>
-                            <td class="num muted"><?= h(money_v3((int) $p['purchase_price_kop'])) ?></td>
-                            <td class="num strong"><?= h(money_v3((int) $p['sale_price_kop'])) ?></td>
-                            <td class="num"><span class="v3-stock-pill <?= $qty <= 0 ? 'is-out' : ($low ? 'is-low' : '') ?>"><?= $qty ?> <?= h($p['unit']) ?></span></td>
-                            <td><?= (int) $p['active'] === 1 ? '<span class="badge badge--green">активен</span>' : '<span class="badge badge--gray">архив</span>' ?></td>
-                            <td><div class="row-actions">
+                            <?php if ($canManage): ?><td class="num v3-check" data-label=""><input type="checkbox" value="<?= $pid ?>" data-v3-check-item></td><?php endif; ?>
+                            <td class="v3-card-title" data-label="Товар"><div class="v3-product-cell"><?php if (!empty($p['photo'])): ?><img src="<?= h(photo_url((string) $p['photo'])) ?>" alt="" width="38" height="38" loading="lazy"><?php else: ?><span class="v3-product-photo"><?= h(mb_strtoupper(mb_substr((string) $p['name'], 0, 1))) ?></span><?php endif; ?><div><strong><?= h($p['name']) ?></strong><small class="v3-sub">мин. <?= (int) $p['low_stock'] ?> <?= h($p['unit']) ?></small></div></div></td>
+                            <td class="muted" data-label="Артикул"><?= h($p['sku'] ?: '—') ?></td>
+                            <td data-label="Категория"><?= h($p['category']) ?></td>
+                            <td class="num muted" data-label="Закупка"><?= h(money_v3((int) $p['purchase_price_kop'])) ?></td>
+                            <td class="num strong" data-label="Цена"><?= h(money_v3((int) $p['sale_price_kop'])) ?></td>
+                            <td class="num" data-label="Остаток"><span class="v3-stock-pill <?= $qty <= 0 ? 'is-out' : ($low ? 'is-low' : '') ?>"><?= $qty ?> <?= h($p['unit']) ?></span></td>
+                            <td data-label="Статус"><?= (int) $p['active'] === 1 ? '<span class="badge badge--green">активен</span>' : '<span class="badge badge--gray">архив</span>' ?></td>
+                            <td class="v3-actions-cell" data-label=""><div class="row-actions">
                                 <?php if ($canManage): ?>
                                     <button class="icon-btn" type="button" title="Редактировать" data-v3-product-edit="<?= h(json_encode($editData, JSON_UNESCAPED_UNICODE)) ?>"><?= icon_v3('edit') ?></button>
                                     <button class="icon-btn" type="button" title="История цен" data-v3-price-history="<?= $pid ?>"><?= icon_v3('tag') ?></button>
