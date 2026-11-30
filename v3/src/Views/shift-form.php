@@ -104,7 +104,7 @@ $tabs = [
                         <?php elseif ($key === 'expense'): ?>
                             <tr><th>Товар</th><th class="num">Было + привезли</th><th class="num">Списали</th><th>Причина списания</th></tr>
                         <?php else: ?>
-                            <tr><th>Товар</th><th class="num">Должно быть</th><th class="num">Осталось по факту</th><th class="num">Продано</th></tr>
+                            <tr><th>Товар</th><th class="num">Должно быть</th><th class="num">Осталось</th><th class="num">Продано</th></tr>
                         <?php endif; ?>
                         </thead>
                         <?php foreach ($groups as $category => $rows): ?>

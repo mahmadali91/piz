@@ -276,3 +276,14 @@
     .v3-stat-card { padding: 16px; }
     .btn--lg { width: 100%; justify-content: center; min-height: 50px; }
 }
+/* липкие вкладки работают только если карточка не режет содержимое */
+.v3-form-card { overflow: visible; }
+.v3-shift-form .v3-form-card { border-radius: 14px; }
+.v3-shift-form .v3-tabs { border-radius: 14px 14px 0 0; }
+@media (max-width: 800px) {
+    .v3-table th { font-size: 9.5px; letter-spacing: .02em; padding: 8px 6px; }
+    .v3-table td { padding: 8px 6px; }
+    .v3-qty { width: 70px; }
+    .v3-name { min-width: 0; }
+    .v3-table-wrap { overflow-x: visible; }
+}
