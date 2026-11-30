@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 define('V2_ROOT', dirname(__DIR__));
 define('V2_BASE', '/v2');
-define('V2_VERSION', '2.0.2');
+define('V2_VERSION', '2.1.0');
 define('V2_DB_PREFIX', 'v2_');
 
 spl_autoload_register(static function (string $class): void {
