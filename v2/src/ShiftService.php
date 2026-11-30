@@ -206,8 +206,9 @@ final class ShiftService
                 if (mb_strlen($comment) > 255) {
                     $comment = mb_substr($comment, 0, 255);
                 }
-                $sale = (int) $product['sale_price_kop'];
-                $cost = (int) $product['purchase_price_kop'];
+                $existingItem = Database::fetch('SELECT sale_price_kop, cost_price_kop FROM ' . self::t('shift_items') . ' WHERE shift_id = ? AND product_id = ? LIMIT 1', [$shiftId, $pid]);
+                $sale = (int) ($existingItem['sale_price_kop'] ?? $product['sale_price_kop']);
+                $cost = (int) ($existingItem['cost_price_kop'] ?? $product['purchase_price_kop']);
                 $revenue = $sold * $sale;
                 $costSold = $sold * $cost;
                 $expenseCost = (int) $expense * $cost;
