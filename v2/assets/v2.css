@@ -107,3 +107,23 @@
 .search-box__icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 17px; height: 17px; color: var(--muted); pointer-events: none; }
 .v2-products-table td:first-child, .v2-products-table th:first-child { width: 46px; }
 .v2-products-table td:nth-child(2), .v2-products-table th:nth-child(2) { min-width: 200px; }
+
+/* Вкладки закрытия смены */
+.v2-tabs { display: flex; gap: 4px; padding: 10px 16px 0; background: #fbfcfd; border-bottom: 1px solid var(--v2-line); flex-wrap: wrap; }
+.v2-tabs button { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); font-size: 12px; font-weight: 650; cursor: pointer; }
+.v2-tabs button .icon { width: 15px; height: 15px; }
+.v2-tabs button:hover { color: var(--text); }
+.v2-tabs button.is-active { color: var(--brand-ink); border-bottom-color: var(--brand); }
+.v2-tab-panel { padding: 0; }
+.v2-tab-panel[hidden] { display: none; }
+.v2-tab-toolbar { display: flex; align-items: center; gap: 10px; padding: 10px 16px; flex-wrap: wrap; }
+.v2-tab-title { font-size: 12px; font-weight: 700; color: var(--text-2); margin-right: auto; }
+.v2-tab-search { width: 200px; height: 32px; }
+.v2-tab-count { font-size: 11px; color: var(--muted); }
+@media (max-width: 560px) {
+    .v2-tabs { padding: 8px 10px 0; }
+    .v2-tabs button { flex: 1; justify-content: center; padding: 7px 6px; font-size: 11px; }
+    .v2-tab-toolbar { padding: 8px 10px; }
+    .v2-tab-search { flex: 1; width: auto; }
+    .v2-tab-title { display: none; }
+}
