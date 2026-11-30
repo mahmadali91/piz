@@ -57,6 +57,34 @@ try {
         $controller->products();
         return;
     }
+    if ($path === '/products/save' && $method === 'POST') {
+        $controller->productSave();
+        return;
+    }
+    if ($path === '/products/toggle' && $method === 'POST') {
+        $controller->productToggle();
+        return;
+    }
+    if ($path === '/products/prices' && $method === 'POST') {
+        $controller->productPrices();
+        return;
+    }
+    if ($path === '/products/import' && $method === 'POST') {
+        $controller->productImport();
+        return;
+    }
+    if ($path === '/products/template') {
+        $controller->productTemplate();
+        return;
+    }
+    if (preg_match('#^/products/price-history/(\d+)$#', $path, $m)) {
+        $controller->productPriceHistory($m[1]);
+        return;
+    }
+    if ($path === '/products/export') {
+        $controller->productExport();
+        return;
+    }
     if ($path === '/shifts') {
         $controller->shifts();
         return;

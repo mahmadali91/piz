@@ -6,6 +6,16 @@ require __DIR__ . '/../src/bootstrap.php';
 use PIZ\V2\Database;
 
 $pdo = Database::pdo();
+
+function v2_column_exists(PDO $pdo, string $table, string $column): bool {
+    foreach ($pdo->query('SHOW COLUMNS FROM `' . $table . '`') as $row) {
+        if (($row['Field'] ?? '') === $column) {
+            return true;
+        }
+    }
+    return false;
+}
+
 $schema = file_get_contents(__DIR__ . '/../database/schema.sql');
 foreach (preg_split('/;\s*(?:\r?\n|$)/', (string) $schema) as $statement) {
     $statement = trim($statement);
@@ -38,6 +48,12 @@ if ($productCount === 0) {
         );
     }
     echo "products copied: " . count($oldProducts) . "\n";
+}
+
+// Миграция существующей базы: минимальный остаток у товаров.
+if (!v2_column_exists($pdo, 'v2_products', 'low_stock')) {
+    $pdo->exec('ALTER TABLE v2_products ADD COLUMN low_stock INT NOT NULL DEFAULT 3 AFTER unit');
+    echo "migration: v2_products.low_stock added\n";
 }
 
 Database::query('INSERT IGNORE INTO v2_settings (skey, svalue) VALUES ("initialized", "0")');

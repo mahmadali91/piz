@@ -139,3 +139,35 @@ function active_class_v2(string $uri, string $prefix): string
     }
     return str_starts_with($path, $prefix) ? 'is-active' : '';
 }
+
+function v2_kop(mixed $value): ?int
+{
+    if ($value === null) {
+        return null;
+    }
+    if (is_int($value) || is_float($value)) {
+        return (int) round($value * 100);
+    }
+    $value = trim((string) $value);
+    if ($value === '') {
+        return null;
+    }
+    $value = str_replace(["\xC2\xA0", "\xE2\x80\xAF", ' '], '', $value);
+    $value = str_replace(',', '.', $value);
+    if (!preg_match('/^-?\d+(\.\d{1,4})?$/', $value)) {
+        return null;
+    }
+    return (int) round((float) $value * 100);
+}
+
+function v2_kop_input(?int $kop): string
+{
+    $kop = (int) $kop;
+    return rtrim(rtrim(number_format($kop / 100, 2, '.', ''), '0'), '.');
+}
+
+function v2_csv_safe(mixed $value): string
+{
+    $string = (string) $value;
+    return preg_match('/^[=+\-@\t\r]/', $string) === 1 ? "'" . $string : $string;
+}

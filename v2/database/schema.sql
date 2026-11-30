@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS v2_products (
   purchase_price_kop INT UNSIGNED NOT NULL DEFAULT 0,
   sale_price_kop INT UNSIGNED NOT NULL DEFAULT 0,
   unit VARCHAR(16) NOT NULL DEFAULT 'шт',
+  low_stock INT NOT NULL DEFAULT 3,
   photo VARCHAR(255) NULL,
   active TINYINT(1) NOT NULL DEFAULT 1,
   legacy_qty INT NOT NULL DEFAULT 0,
@@ -91,6 +92,20 @@ CREATE TABLE IF NOT EXISTS v2_locks (
   expires_at DATETIME NOT NULL,
   created_at DATETIME NOT NULL,
   PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS v2_price_history (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  product_id INT UNSIGNED NOT NULL,
+  old_purchase_kop INT UNSIGNED NOT NULL DEFAULT 0,
+  new_purchase_kop INT UNSIGNED NOT NULL DEFAULT 0,
+  old_sale_kop INT UNSIGNED NOT NULL DEFAULT 0,
+  new_sale_kop INT UNSIGNED NOT NULL DEFAULT 0,
+  comment VARCHAR(160) NOT NULL DEFAULT '',
+  user_id INT UNSIGNED NULL,
+  created_at DATETIME NOT NULL,
+  PRIMARY KEY (id),
+  KEY idx_v2_price_history_product (product_id, id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS v2_audit (

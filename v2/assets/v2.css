@@ -103,3 +103,7 @@
 .v2-stock-pill.is-out { background: #fff0f0; color: #b33a3a; }
 .v2-products-table { min-width: 900px; }
 .v2-products-table td:first-child, .v2-products-table th:first-child { width: 220px; }
+.v2-stock-pill.is-low { background: #fff6e5; color: #9a6a10; }
+.search-box__icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 17px; height: 17px; color: var(--muted); pointer-events: none; }
+.v2-products-table td:first-child, .v2-products-table th:first-child { width: 46px; }
+.v2-products-table td:nth-child(2), .v2-products-table th:nth-child(2) { min-width: 200px; }
