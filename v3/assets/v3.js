@@ -107,7 +107,7 @@
 
     // ── вкладки ──
     var ORDER = ['income', 'expense', 'stock'];
-    var LABEL = {income: 'Приход', expense: 'Расход', stock: 'Остатки'};
+    var LABEL = {income: 'приход', expense: 'расход', stock: 'остатки'};
     var current = 'income';
     function goTab(key) {
         current = key;
@@ -119,8 +119,8 @@
         next.hidden = i === ORDER.length - 1;
         close.hidden = i !== ORDER.length - 1;
         if (rep) rep.hidden = i !== ORDER.length - 1;
-        if (i > 0) back.textContent = '← ' + LABEL[ORDER[i - 1]];
-        if (i < ORDER.length - 1) next.textContent = 'Далее: ' + LABEL[ORDER[i + 1]] + ' →';
+        if (i > 0) back.textContent = 'Назад';
+        if (i < ORDER.length - 1) next.textContent = 'Далее: ' + LABEL[ORDER[i + 1]];
         window.scrollTo({top: Math.max(0, form.offsetTop - 70), behavior: 'smooth'});
     }
     $('[data-nav="back"]').addEventListener('click', function () { goTab(ORDER[ORDER.indexOf(current) - 1]); });

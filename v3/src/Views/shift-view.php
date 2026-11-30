@@ -14,7 +14,7 @@ $isAdmin = ($user['role'] ?? '') === 'admin';
         <?php if ($isAdmin): ?><a class="btn btn--ghost" href="<?= v3_url('shift/' . (int) $shift['id'] . '/edit') ?>"><?= icon_v3('edit') ?><span>Исправить</span></a><?php endif; ?>
     </div>
 </div>
-<section class="card v3-form-card">
+<section class="card v3-form-card v3-receipt">
     <div class="v3-analysis-summary">
         <span>Продано: <strong><?= (int) $shift['total_sold'] ?> шт</strong></span>
         <span>Выручка: <strong><?= h(money_v3((int) $shift['total_revenue_kop'])) ?></strong></span>

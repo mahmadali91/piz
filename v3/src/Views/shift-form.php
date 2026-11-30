@@ -31,9 +31,9 @@ $cell = static function (array $item, string $key, array $values, bool $editing)
     return ($key === 'income' || $key === 'expense') && (int) $v === 0 ? '' : (string) $v;
 };
 $tabs = [
-    'income' => ['Приход', 'truck', 'Шаг 1. Впишите, сколько товара ПРИВЕЗЛИ за смену (поставки, дозаказ). Если ничего не привозили — оставьте пустым.'],
-    'expense' => ['Расход', 'circle-minus', 'Шаг 2. Впишите, сколько СПИСАЛИ: брак, порча, на себя. Только не продажи — они посчитаются сами. Укажите причину.'],
-    'stock' => ['Остатки и продажи', 'box', 'Шаг 3. Пересчитайте, сколько товара ФАКТИЧЕСКИ осталось. «Должно быть» = было + приход − расход. Продано = должно быть − осталось.'],
+    'income' => ['Приход', 'truck', 'Впишите, сколько товара привезли за смену: поставки, дозаказ. Если ничего не привозили, оставьте пустым.'],
+    'expense' => ['Расход', 'circle-minus', 'Впишите, сколько списали: брак, порча, на себя. Продажи вносить не нужно, они посчитаются сами. Укажите причину.'],
+    'stock' => ['Остатки и продажи', 'box', 'Пересчитайте, сколько товара осталось на самом деле. Должно быть = было + приход − расход. Продано = должно быть − осталось.'],
 ];
 ?>
 <div class="v3-page-head">
@@ -109,7 +109,7 @@ $tabs = [
                         </thead>
                         <?php foreach ($groups as $category => $rows): ?>
                             <tbody data-group>
-                            <tr class="v3-cat-row"><th colspan="4"><?= h($category) ?> <span class="muted">· <?= count($rows) ?></span></th></tr>
+                            <tr class="v3-cat-row"><th colspan="4"><?php if ($category === '★ Частые товары'): ?><span class="v3-dot"></span>Частые товары<?php else: ?><?= h($category) ?><?php endif; ?> <span class="muted">· <?= count($rows) ?></span></th></tr>
                             <?php foreach ($rows as $item):
                                 $pid = (int) $item['product_id'];
                                 $income = $cell($item, 'income', $values, $editing);
@@ -167,11 +167,11 @@ $tabs = [
             <div><span>Прибыль</span><strong class="v3-green" data-sum-profit>0 ₽</strong></div>
         </div>
         <div class="v3-bottom__btns">
-            <button type="button" class="btn btn--ghost btn--lg" data-nav="back" hidden>← Назад</button>
+            <button type="button" class="btn btn--ghost btn--lg" data-nav="back" hidden>Назад</button>
             <?php if ($editing): ?>
                 <label class="checkbox v3-reprice" data-reprice hidden title="Пересчитать выручку и себестоимость этой смены по ценам из каталога"><input type="checkbox" name="reprice" value="1"> Цены каталога</label>
             <?php endif; ?>
-            <button type="button" class="btn btn--primary btn--lg v3-grow" data-nav="next">Далее →</button>
+            <button type="button" class="btn btn--primary btn--lg v3-grow" data-nav="next">Далее</button>
             <button type="button" class="btn btn--success btn--lg v3-grow" data-open-confirm hidden><?= icon_v3('check') ?> <?= $editing ? 'Проверить и сохранить' : 'Закрыть смену' ?></button>
         </div>
     </div>
