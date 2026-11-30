@@ -490,3 +490,17 @@
     .v3-qty { width: 72px; height: 44px; font-size: 16px; }
     .v3-receipt .v3-analysis-summary { padding: 16px 16px 8px; max-width: none; display: grid; }
 }
+@media (min-width: 801px) {
+    .v3-bottom { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+    .v3-bottom__stats { padding: 0; margin: 0; border: 0; }
+    .v3-bottom__btns { flex: 0 0 auto; }
+    .v3-bottom__btns .v3-grow { flex: 0 0 auto; min-width: 200px; }
+}
+.v3-analysis-summary span > strong { margin-left: 8px; }
+.v3-receipt .v3-analysis-summary span > strong { margin-left: 0; }
+@media (max-width: 800px) {
+    .v3-tabs { flex-wrap: nowrap; padding: 4px 8px 0; gap: 0; }
+    .v3-tab { flex: 1 1 0; min-width: 0; justify-content: center; padding: 12px 4px; gap: 4px; font-size: 13px; line-height: 1.2; text-align: center; flex-wrap: wrap; }
+    .v3-tab__num { display: none; }
+    .v3-tab .icon { display: none; }
+}
