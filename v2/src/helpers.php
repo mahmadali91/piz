@@ -131,7 +131,6 @@ function release_edit_lock(): void
 {
     PIZ\V2\Database::query('DELETE FROM ' . V2_DB_PREFIX . 'locks WHERE id = 1');
 }
-<?php
 function active_class_v2(string $uri, string $prefix): string
 {
     $path = parse_url($uri, PHP_URL_PATH) ?: '';
