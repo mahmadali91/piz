@@ -1,0 +1,142 @@
+<?php
+declare(strict_types=1);
+
+function h(mixed $value): string
+{
+    return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+function v2_url(string $path = ''): string
+{
+    return V2_BASE . '/' . ltrim($path, '/');
+}
+
+function v2_asset(string $path): string
+{
+    return V2_BASE . '/assets/' . ltrim($path, '/');
+}
+
+function photo_url(?string $path): string
+{
+    if (!$path) {
+        return '';
+    }
+    return '/' . ltrim($path, '/');
+}
+
+function redirect_v2(string $path): never
+{
+    header('Location: ' . (str_starts_with($path, 'http') ? $path : v2_url($path)), true, 303);
+    exit;
+}
+
+function now_v2(): string
+{
+    return date('Y-m-d H:i:s');
+}
+
+function money_v2(int $kop): string
+{
+    return number_format($kop / 100, 2, ',', ' ') . ' ₽';
+}
+
+function money_input(int $kop): string
+{
+    return number_format($kop / 100, 2, ',', '');
+}
+
+function qty_int(mixed $value): int
+{
+    return max(0, (int) $value);
+}
+
+function flash(string $type, string $message): void
+{
+    $_SESSION['v2_flash'][] = ['type' => $type, 'message' => $message];
+}
+
+function flashes(): array
+{
+    $items = $_SESSION['v2_flash'] ?? [];
+    unset($_SESSION['v2_flash']);
+    return $items;
+}
+
+function csrf_token(): string
+{
+    if (empty($_SESSION['v2_csrf'])) {
+        $_SESSION['v2_csrf'] = bin2hex(random_bytes(32));
+    }
+    return (string) $_SESSION['v2_csrf'];
+}
+
+function csrf_field(): string
+{
+    return '<input type="hidden" name="_token" value="' . h(csrf_token()) . '">';
+}
+
+function verify_csrf_v2(): void
+{
+    $sent = $_POST['_token'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
+    if (!is_string($sent) || $sent === '' || !hash_equals(csrf_token(), $sent)) {
+        http_response_code(403);
+        exit('Сессия истекла. Обновите страницу.');
+    }
+}
+
+function is_json_request(): bool
+{
+    return str_contains((string) ($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json')
+        || strtolower((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')) === 'xmlhttprequest';
+}
+
+function json_response(array $data, int $status = 200): never
+{
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($data, JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+function icon_v2(string $name, string $class = 'icon'): string
+{
+    return '<svg class="' . h($class) . '" aria-hidden="true" focusable="false"><use href="#i-' . h($name) . '"></use></svg>';
+}
+
+function lock_active(): ?array
+{
+    try {
+        $row = PIZ\V2\Database::fetch('SELECT * FROM ' . V2_DB_PREFIX . 'locks WHERE id = 1 AND expires_at > ?', [now_v2()]);
+        if (!$row) {
+            PIZ\V2\Database::query('DELETE FROM ' . V2_DB_PREFIX . 'locks WHERE id = 1 AND expires_at <= ?', [now_v2()]);
+            return null;
+        }
+        return $row;
+    } catch (Throwable) {
+        return null;
+    }
+}
+
+function acquire_edit_lock(int $shiftId, int $adminId): void
+{
+    $expires = date('Y-m-d H:i:s', time() + 900);
+    PIZ\V2\Database::query(
+        'INSERT INTO ' . V2_DB_PREFIX . 'locks (id, shift_id, admin_id, expires_at, created_at) VALUES (1, ?, ?, ?, ?)
+         ON DUPLICATE KEY UPDATE shift_id = VALUES(shift_id), admin_id = VALUES(admin_id), expires_at = VALUES(expires_at), created_at = VALUES(created_at)',
+        [$shiftId, $adminId, $expires, now_v2()]
+    );
+}
+
+function release_edit_lock(): void
+{
+    PIZ\V2\Database::query('DELETE FROM ' . V2_DB_PREFIX . 'locks WHERE id = 1');
+}
+<?php
+function active_class_v2(string $uri, string $prefix): string
+{
+    $path = parse_url($uri, PHP_URL_PATH) ?: '';
+    if ($prefix === '/v2/') {
+        return rtrim($path, '/') === '/v2' ? 'is-active' : '';
+    }
+    return str_starts_with($path, $prefix) ? 'is-active' : '';
+}

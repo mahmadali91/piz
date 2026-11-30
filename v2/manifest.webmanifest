@@ -1,0 +1,16 @@
+{
+  "name": "КИОСК ДОНЕР v2 — сменный учёт",
+  "short_name": "ДОНЕР v2",
+  "description": "Пакетный учёт остатков по сменам",
+  "start_url": "/v2/",
+  "scope": "/v2/",
+  "display": "standalone",
+  "background_color": "#f4f6f9",
+  "theme_color": "#141821",
+  "lang": "ru",
+  "icons": [
+    { "src": "/assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
