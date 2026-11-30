@@ -181,7 +181,7 @@
     }
 
     // ── блокировка ──
-    var banner = $('[data-lock-banner]');
+    var banner = document.querySelector('[data-lock-banner]');
     var submitButtons = $$('[data-open-confirm], [data-confirm-submit]');
     function syncLock() {
         var blocked = (!editing && state.locked) || (editing && state.lostLock);

@@ -198,3 +198,8 @@
     .v3-panel-foot .btn { flex: 1; justify-content: center; }
 }
 .v3-steps { margin: 8px 0 10px; padding-left: 20px; font-size: 12.5px; line-height: 1.7; }
+.v3-foot-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-left: auto; }
+.btn--success { background: #1d9a5b; border-color: #1d9a5b; color: #fff; box-shadow: none; }
+.btn--success:hover { background: #17824c; }
+.v3-summary { justify-content: flex-start; }
+@media (max-width: 800px) { .v3-foot-actions { width: 100%; } .v3-foot-actions .btn { flex: 1; justify-content: center; } }

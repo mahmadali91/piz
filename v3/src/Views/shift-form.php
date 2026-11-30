@@ -141,13 +141,19 @@ $tabs = [
                 <div class="v3-panel-foot">
                     <?php if ($key === 'income'): ?>
                         <span class="muted">Привезли всего: <b data-total="income">0</b> ед. · позиций: <b data-total="income-pos">0</b></span>
-                        <button type="button" class="btn btn--primary" data-go="expense">Далее: Расход →</button>
+                        <div class="v3-foot-actions"><button type="button" class="btn btn--primary btn--lg" data-go="expense">Далее: Расход →</button></div>
                     <?php elseif ($key === 'expense'): ?>
                         <span class="muted">Списали всего: <b data-total="expense">0</b> ед. · позиций: <b data-total="expense-pos">0</b></span>
-                        <button type="button" class="btn btn--primary" data-go="stock">Далее: Остатки →</button>
+                        <div class="v3-foot-actions"><button type="button" class="btn btn--ghost" data-go="income">← Назад</button><button type="button" class="btn btn--primary btn--lg" data-go="stock">Далее: Остатки →</button></div>
                     <?php else: ?>
                         <span class="muted">Посчитано остатков: <b data-counted>0</b> из <?= count($items) ?></span>
-                        <button type="button" class="btn btn--ghost" data-go="income">← К приходу</button>
+                        <div class="v3-foot-actions">
+                            <button type="button" class="btn btn--ghost" data-go="expense">← Назад</button>
+                            <?php if ($editing): ?>
+                                <label class="checkbox" title="Пересчитать выручку и себестоимость этой смены по ценам из каталога"><input type="checkbox" name="reprice" value="1"> Цены из каталога</label>
+                            <?php endif; ?>
+                            <button class="btn btn--success btn--lg" type="button" data-open-confirm><?= icon_v3('check') ?> <?= $editing ? 'Проверить и сохранить' : 'Закрыть смену' ?></button>
+                        </div>
                     <?php endif; ?>
                 </div>
             </div>
@@ -161,12 +167,6 @@ $tabs = [
             <div><span>Себестоимость</span><strong data-sum-cost>0 ₽</strong></div>
             <div><span>Списано</span><strong data-sum-expense>0 ₽</strong></div>
             <div><span>Прибыль</span><strong class="v3-green" data-sum-profit>0 ₽</strong></div>
-        </div>
-        <div class="v3-summary__actions">
-            <?php if ($editing): ?>
-                <label class="checkbox v3-reprice" title="Пересчитать выручку и себестоимость этой смены по ценам из каталога"><input type="checkbox" name="reprice" value="1"> Цены из каталога</label>
-            <?php endif; ?>
-            <button class="btn btn--primary" type="button" data-open-confirm><?= icon_v3('check') ?> <?= $editing ? 'Проверить и сохранить' : 'Проверить и закрыть смену' ?></button>
         </div>
     </div>
 
