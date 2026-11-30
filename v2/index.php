@@ -53,6 +53,10 @@ try {
         $controller->cancelEdit($m[1]);
         return;
     }
+    if ($path === '/products') {
+        $controller->products();
+        return;
+    }
     if ($path === '/shifts') {
         $controller->shifts();
         return;

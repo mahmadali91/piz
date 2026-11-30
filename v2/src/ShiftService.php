@@ -66,6 +66,27 @@ final class ShiftService
         return $out;
     }
 
+    public static function currentStockMap(): array
+    {
+        $current = self::currentShift();
+        if ($current) {
+            $map = [];
+            foreach (Database::fetchAll('SELECT product_id, opening_qty FROM ' . self::t('shift_items') . ' WHERE shift_id = ?', [(int) $current['id']]) as $row) {
+                $map[(int) $row['product_id']] = (int) $row['opening_qty'];
+            }
+            return $map;
+        }
+        $last = self::lastClosed();
+        if ($last) {
+            $map = [];
+            foreach (Database::fetchAll('SELECT product_id, closing_qty FROM ' . self::t('shift_items') . ' WHERE shift_id = ?', [(int) $last['id']]) as $row) {
+                $map[(int) $row['product_id']] = (int) $row['closing_qty'];
+            }
+            return $map;
+        }
+        return self::startingMap();
+    }
+
     public static function shiftCount(): int
     {
         return (int) Database::fetchValue('SELECT COUNT(*) FROM ' . self::t('shifts'));
@@ -167,6 +188,19 @@ final class ShiftService
         }
     }
 
+    private static function parseQty(mixed $value, int $default): int|false
+    {
+        $raw = trim((string) ($value ?? ''));
+        if ($raw === '') {
+            return $default;
+        }
+        if (!preg_match('/^\d+$/', $raw)) {
+            return false;
+        }
+        $number = (int) $raw;
+        return $number >= 0 && $number <= 100000000 ? $number : false;
+    }
+
     /**
      * @param array<int, array{income?:mixed,expense?:mixed,comment?:mixed,closing?:mixed}> $input
      * @param bool $isEdit
@@ -191,13 +225,13 @@ final class ShiftService
             foreach ($products as $product) {
                 $pid = (int) $product['id'];
                 $row = $input[$pid] ?? [];
-                $income = filter_var($row['income'] ?? 0, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 100000000]]);
-                $expense = filter_var($row['expense'] ?? 0, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 100000000]]);
-                $closing = filter_var($row['closing'] ?? 0, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 100000000]]);
+                $openingQty = (int) ($opening[$pid] ?? 0);
+                $income = self::parseQty($row['income'] ?? '', 0);
+                $expense = self::parseQty($row['expense'] ?? '', 0);
+                $closing = self::parseQty($row['closing'] ?? '', $openingQty);
                 if ($income === false || $expense === false || $closing === false) {
                     throw new RuntimeException('Все количества должны быть целыми неотрицательными числами.');
                 }
-                $openingQty = (int) ($opening[$pid] ?? 0);
                 $sold = $openingQty + (int) $income - (int) $expense - (int) $closing;
                 if ($sold < 0) {
                     throw new RuntimeException('По товару «' . $product['name'] . '» продажи получились отрицательными. Проверьте приход, расход и остаток.');

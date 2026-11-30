@@ -212,6 +212,38 @@ final class WebController
         ]);
     }
 
+    public function products(): void
+    {
+        Auth::requireLogin();
+        $query = trim((string) ($_GET['q'] ?? ''));
+        $category = trim((string) ($_GET['category'] ?? ''));
+        $all = ShiftService::products();
+        $products = array_values(array_filter($all, static function (array $p) use ($query, $category): bool {
+            if ($category !== '' && (string) $p['category'] !== $category) {
+                return false;
+            }
+            if ($query !== '') {
+                $needle = mb_strtolower($query);
+                return str_contains(mb_strtolower((string) $p['name']), $needle)
+                    || str_contains(mb_strtolower((string) $p['sku']), $needle)
+                    || str_contains(mb_strtolower((string) $p['category']), $needle);
+            }
+            return true;
+        }));
+        $categories = array_values(array_unique(array_map(static fn (array $p): string => (string) $p['category'], $all)));
+        sort($categories);
+        View::render('products', [
+            'title' => 'Товары',
+            'user' => Auth::user(),
+            'products' => $products,
+            'categories' => $categories,
+            'query' => $query,
+            'category' => $category,
+            'stock' => ShiftService::currentStockMap(),
+            'total' => count($all),
+        ]);
+    }
+
     public function analytics(): void
     {
         Auth::requireAdmin();

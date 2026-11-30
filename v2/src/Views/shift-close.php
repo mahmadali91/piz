@@ -53,7 +53,8 @@ document.querySelectorAll('[data-calc-row]').forEach(function (row) {
     var closing = row.querySelector('[data-closing]');
     var sold = row.querySelector('[data-sold]');
     function calc() {
-        var value = opening + Number(income ? income.value : 0) - Number(expense ? expense.value : 0) - Number(closing ? closing.value : 0);
+        var closingValue = closing && String(closing.value).trim() !== '' ? Number(closing.value) : opening;
+        var value = opening + Number(income && String(income.value).trim() !== '' ? income.value : 0) - Number(expense && String(expense.value).trim() !== '' ? expense.value : 0) - closingValue;
         if (sold) { sold.textContent = value; sold.classList.toggle('is-negative', value < 0); }
     }
     [income, expense, closing].forEach(function (input) { if (input) input.addEventListener('input', calc); });

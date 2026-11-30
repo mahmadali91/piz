@@ -27,6 +27,7 @@ $title = $title ?? 'Смена';
         <?php if ($user): ?>
             <nav class="v2-nav">
                 <a class="<?= active_class_v2($_SERVER['REQUEST_URI'] ?? '', '/v2/') ?>" href="<?= v2_url('') ?>"><?= icon_v2('clock') ?> Смена</a>
+                <a class="<?= active_class_v2($_SERVER['REQUEST_URI'] ?? '', '/v2/products') ?>" href="<?= v2_url('products') ?>"><?= icon_v2('box') ?> Товары</a>
                 <a class="<?= active_class_v2($_SERVER['REQUEST_URI'] ?? '', '/v2/shifts') ?>" href="<?= v2_url('shifts') ?>"><?= icon_v2('receipt') ?> История</a>
                 <?php if (($user['role'] ?? '') === 'admin'): ?>
                     <a class="<?= active_class_v2($_SERVER['REQUEST_URI'] ?? '', '/v2/analytics') ?>" href="<?= v2_url('analytics') ?>"><?= icon_v2('chart') ?> Аналитика</a>
