@@ -45,6 +45,7 @@ if ($user) {
                 <?php endforeach; ?>
             </nav>
             <div class="v3-user">
+                <button type="button" class="v3-install-btn" data-install-trigger hidden title="Установить приложение"><?= icon_v3('download') ?><span>Установить</span></button>
                 <span class="v3-avatar"><?= h(mb_strtoupper(mb_substr((string) $user['name'], 0, 1))) ?></span>
                 <span><strong><?= h($user['name']) ?></strong><small><?= $user['role'] === 'admin' ? 'Администратор' : 'Продавец' ?></small></span>
                 <form method="post" action="<?= v3_url('logout') ?>"><?= csrf_field() ?><button class="v3-logout" type="submit" title="Выйти"><?= icon_v3('logout') ?></button></form>
@@ -66,6 +67,7 @@ if ($user) {
     </nav>
 <?php endif; ?>
 <?php require __DIR__ . '/icons.php'; ?>
+<script src="<?= v3_asset('install.js') ?>?v=<?= h(V3_VERSION) ?>" defer></script>
 <script>
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('<?= v3_url('sw.php') ?>', {scope: '<?= V3_BASE ?>/'}).catch(function(){});

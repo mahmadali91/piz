@@ -43,5 +43,11 @@
     </div>
 </div>
 <?php require __DIR__ . '/icons.php'; ?>
+<script src="<?= v3_asset('install.js') ?>?v=<?= h(V3_VERSION) ?>" defer></script>
+<script>
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('<?= v3_url('sw.php') ?>', {scope: '<?= V3_BASE ?>/'}).catch(function(){});
+}
+</script>
 </body>
 </html>

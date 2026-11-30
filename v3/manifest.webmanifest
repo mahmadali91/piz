@@ -2,6 +2,7 @@
   "name": "КИОСК ДОНЕР v3 — сменный учёт",
   "short_name": "ДОНЕР v3",
   "description": "Пакетный учёт остатков по сменам",
+  "id": "/v3/",
   "start_url": "/v3/",
   "scope": "/v3/",
   "display": "standalone",
