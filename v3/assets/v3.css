@@ -325,3 +325,22 @@
     .v3-product-cell { min-width: 0; }
     .v3-products-table td.v3-actions-cell { justify-content: flex-start; }
 }
+@media (max-width: 800px) {
+    /* вкладка «Расход»: количество в строке, причина — отдельной строкой во всю ширину */
+    .v3-panel[data-panel="expense"] table, .v3-panel[data-panel="expense"] tbody, .v3-panel[data-panel="expense"] thead { display: block; }
+    .v3-panel[data-panel="expense"] thead tr, .v3-panel[data-panel="expense"] .v3-row { display: grid; grid-template-columns: minmax(0, 1fr) 58px 84px; gap: 6px 8px; align-items: center; }
+    .v3-panel[data-panel="expense"] thead th:nth-child(4) { display: none; }
+    .v3-panel[data-panel="expense"] thead th { padding: 8px 4px; }
+    .v3-panel[data-panel="expense"] .v3-row td { padding: 0; border: 0; }
+    .v3-panel[data-panel="expense"] .v3-row { padding: 10px 12px; border-bottom: 1px solid var(--v3-line); }
+    .v3-panel[data-panel="expense"] .v3-row td:nth-child(4) { grid-column: 1 / -1; }
+    .v3-panel[data-panel="expense"] .v3-comment { width: 100%; min-width: 0; }
+    .v3-panel[data-panel="expense"] .v3-cat-row, .v3-panel[data-panel="expense"] .v3-cat-row th { display: block; }
+    .v3-name strong { word-break: break-word; }
+    .search-box .input { padding-left: 42px; }
+}
+@media (max-width: 800px) {
+    .v3-panel[data-panel="expense"] thead { display: none; }
+    .v3-panel[data-panel="expense"] td[data-show="have"]::before { content: "есть "; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; }
+    .v3-panel[data-panel="expense"] td[data-show="have"] { text-align: right; }
+}
